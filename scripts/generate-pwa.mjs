@@ -17,14 +17,29 @@ function walk(directory, prefix = "") {
 }
 
 const files = walk(client).filter((file) => file !== "sw.js");
+const coreCharacters = new Set([
+  "amu.png",
+  "dia.png",
+  "diner22-e809001b8cbc.webp",
+  "eru.png",
+  "iru.png",
+  "kiseki.png",
+  "miki.png",
+  "ran.png",
+  "su.png",
+  "xcharacter.png",
+  "xdia.png",
+  "yoru.png",
+]);
 const precache = files.filter((file) => {
   if (file === "index.html" || file === "manifest.webmanifest") return true;
   if (["app.js", "shugo-roster.js", "shugo-overrides.js", "shugo-theme.css"].includes(file)) return true;
   if (file.startsWith("icons/") || file.startsWith("fonts/")) return true;
   if (/^assets\/index-[^/]+\.(?:js|css)$/.test(file)) return true;
-  if (file.startsWith("assets/characters/")) return true;
-  if (file.startsWith("assets/skins/") || file.startsWith("assets/shugo-icons/")) return true;
-  if (file.startsWith("eco32/") || file.startsWith("media50/")) return true;
+  if (file.startsWith("assets/characters/") && coreCharacters.has(path.basename(file))) return true;
+  if (file.startsWith("assets/shugo-icons/")) return true;
+  if (/^eco32\/(?:f\d+|mA\d+|mB\d+|mC\d+|i\d+)-/.test(file)) return true;
+  if (/^media50\/(?:kitchen|diner22|i\d+|cup|pins)-/.test(file)) return true;
   return false;
 });
 
@@ -51,11 +66,16 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("shugo-kitchen-") && key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const hadOldVersion = keys.some((key) => key.startsWith("shugo-kitchen-") && key !== CACHE_NAME);
+    await Promise.all(keys.filter((key) => key.startsWith("shugo-kitchen-") && key !== CACHE_NAME).map((key) => caches.delete(key)));
+    await self.clients.claim();
+    if (hadOldVersion) {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      await Promise.all(windows.map((client) => client.navigate(client.url).catch(() => undefined)));
+    }
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
@@ -67,14 +87,23 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     if (request.mode === "navigate") {
-      const cachedPage = await cache.match(new URL("./index.html", self.registration.scope).href);
-      if (cachedPage) return cachedPage;
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) {
+          cache.put(new URL("./index.html", self.registration.scope).href, response.clone()).catch(() => {});
+        }
+        return response;
+      } catch (error) {
+        const fallback = await cache.match(new URL("./index.html", self.registration.scope).href);
+        if (fallback) return fallback;
+        throw error;
+      }
     }
     const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
     try {
       const response = await fetch(request);
-      if (response && response.ok && ["document", "script", "style", "image", "font"].includes(request.destination)) {
+      if (response && response.ok && url.origin === self.location.origin) {
         cache.put(request, response.clone()).catch(() => {});
       }
       return response;
