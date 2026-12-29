@@ -1828,6 +1828,169 @@ body,
   }
 }
 
+/* Tiny desktop-pet rig: each mascot blinks, waves one arm and makes a heart
+   gesture while the full-body bounce stays soft and unobtrusive. */
+.customer > .shugo-pet {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 112%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  margin-bottom: -1.5%;
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 2px #7b355648);
+  transform-origin: 50% 92%;
+  will-change: transform;
+}
+
+.shugo-pet > .avatar {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  object-fit: contain !important;
+  z-index: 2;
+  opacity: 1;
+  transform: none !important;
+  animation: none !important;
+  filter: none !important;
+}
+
+.shugo-pet-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: none !important;
+}
+
+.shugo-pet-arm {
+  z-index: 3;
+  transform-origin: var(--arm-pivot-x) var(--arm-pivot-y);
+  will-change: transform;
+}
+
+.shugo-pet-arm-left {
+  animation: shugo-pet-wave 9.8s ease-in-out var(--motion-delay, 0s) infinite;
+}
+
+.shugo-pet-arm-right {
+  animation: shugo-pet-heart-arm 12.6s ease-in-out var(--motion-delay, 0s) infinite;
+}
+
+.shugo-pet-blink {
+  z-index: 5;
+  opacity: 0;
+  animation: shugo-pet-blink var(--blink-duration, 5.6s) step-end var(--motion-delay, 0s) infinite;
+}
+
+.shugo-pet-heart {
+  position: absolute;
+  left: var(--heart-x, 72%);
+  top: var(--heart-y, 58%);
+  z-index: 6;
+  color: var(--heart-color, #ff5a91);
+  font-family: "Arial Rounded MT Bold", sans-serif;
+  font-size: clamp(18px, 2.8vh, 32px);
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-text-stroke: .65px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 3px #8f315c66);
+  transform-origin: 50% 80%;
+  will-change: transform, opacity;
+}
+
+.shugo-pet-heart-a {
+  animation: shugo-pet-heart-pop 12.6s ease-out var(--motion-delay, 0s) infinite;
+}
+
+.shugo-pet-heart-b {
+  left: calc(var(--heart-x, 72%) + 5%);
+  top: calc(var(--heart-y, 58%) + 1%);
+  font-size: clamp(13px, 2vh, 23px);
+  animation: shugo-pet-heart-pop 12.6s ease-out calc(var(--motion-delay, 0s) + .35s) infinite;
+}
+
+.shugo-pet[data-character="ran"] {
+  --heart-x: 72%;
+  --heart-y: 57%;
+  animation: shugo-idol-dance 4.8s ease-in-out infinite;
+}
+
+.shugo-pet[data-character="miki"] {
+  --heart-x: 72%;
+  --heart-y: 60%;
+  animation: shugo-cool-spin 5.25s ease-in-out infinite;
+}
+
+.shugo-pet[data-character="su"] {
+  --heart-x: 72%;
+  --heart-y: 60%;
+  animation: shugo-flower-twirl 4.95s ease-in-out infinite;
+}
+
+.shugo-pet[data-character="dia"] {
+  --heart-x: 77%;
+  --heart-y: 55%;
+  animation: shugo-star-spin 5.15s ease-in-out infinite;
+}
+
+@keyframes shugo-pet-wave {
+  0%, 67%, 100% { transform: rotate(0deg); }
+  72%, 84% { transform: rotate(var(--raise-angle, 30deg)); }
+  78% { transform: rotate(calc(var(--raise-angle, 30deg) - 5deg)); }
+  90% { transform: rotate(3deg); }
+}
+
+@keyframes shugo-pet-heart-arm {
+  0%, 52%, 100% { transform: rotate(0deg); }
+  57%, 74% { transform: rotate(var(--heart-angle, -48deg)); }
+  65% { transform: rotate(calc(var(--heart-angle, -48deg) + 5deg)); }
+  82% { transform: rotate(-3deg); }
+  91% { transform: rotate(0deg); }
+}
+
+@keyframes shugo-pet-blink {
+  0%, 90.5%, 96%, 100% { opacity: 0; }
+  91.5%, 95.5% { opacity: 1; }
+}
+
+@keyframes shugo-pet-heart-pop {
+  0%, 58%, 88%, 100% {
+    opacity: 0;
+    transform: translate(0, 8px) rotate(-8deg) scale(.45);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-2px, -3px) rotate(-12deg) scale(.78);
+  }
+  74% {
+    opacity: 1;
+    transform: translate(6px, -18px) rotate(4deg) scale(1.12);
+  }
+  86% {
+    opacity: 0;
+    transform: translate(13px, -32px) rotate(12deg) scale(.88);
+  }
+}
+
+@media (max-width: 650px) {
+  .customer > .shugo-pet {
+    width: 123%;
+    margin-bottom: -2.5%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
