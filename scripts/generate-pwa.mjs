@@ -19,10 +19,11 @@ function walk(directory, prefix = "") {
 const files = walk(client).filter((file) => file !== "sw.js");
 const precache = files.filter((file) => {
   if (file === "index.html" || file === "manifest.webmanifest") return true;
-  if (["app.js", "shugo-overrides.js", "shugo-theme.css"].includes(file)) return true;
+  if (["app.js", "shugo-roster.js", "shugo-overrides.js", "shugo-theme.css"].includes(file)) return true;
   if (file.startsWith("icons/") || file.startsWith("fonts/")) return true;
   if (/^assets\/index-[^/]+\.(?:js|css)$/.test(file)) return true;
   if (file.startsWith("assets/characters/")) return true;
+  if (file.startsWith("assets/skins/") || file.startsWith("assets/shugo-icons/")) return true;
   if (file.startsWith("eco32/") || file.startsWith("media50/")) return true;
   return false;
 });
