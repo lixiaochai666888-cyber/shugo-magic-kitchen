@@ -1,0 +1,368 @@
+/*
+ * Guardian Chara skin for the original cute storybook UI.
+ * Layout, wood board, food illustrations, buttons and complete feature screens
+ * stay faithful to the source game; this stylesheet only changes its palette.
+ */
+:root {
+  --text: #5d3347;
+  --edge: #85445a;
+  --ink: #62364b;
+  --light: #fff9fc;
+  --paper: #fff9fb;
+  --green: #e6598e;
+  --shadow: 0 3px 0 #a65779, 0 5px 6px #7c315346;
+  --shugo-pink: #f06b9a;
+  --shugo-pink-strong: #cb4779;
+  --shugo-lavender: #8d72c9;
+  --shugo-cream: #fff8f5;
+  --shugo-gold: #e7bd79;
+}
+
+body,
+#scene {
+  background-color: #ffd7e5;
+}
+
+#brand {
+  color: #b33d6d;
+  filter: drop-shadow(0 3px 0 #8f3c6180);
+  text-shadow: 0 2px 0 #fff5fa;
+}
+
+#brand span {
+  -webkit-text-stroke-color: #fff9fc;
+}
+
+#level,
+#supply,
+.btn {
+  color: #fffdfd;
+  border-color: #7d3e5a;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .42), transparent 38%),
+    linear-gradient(#f58ab2, #d95389);
+  box-shadow:
+    inset 0 3px #ffd5e3a8,
+    inset 0 -3px #ad3f6d,
+    0 3px 0 #7d3e5a;
+  text-shadow: 0 1px #9d365f;
+}
+
+.btn.soft {
+  color: #613b59;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .72), transparent 45%),
+    linear-gradient(#f6efff, #dfd3fa);
+  box-shadow:
+    inset 0 3px #fff,
+    inset 0 -3px #bca9df,
+    0 3px 0 #896cae;
+  text-shadow: none;
+}
+
+.btn.pink {
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .42), transparent 38%),
+    linear-gradient(#ff9eb7, #e75685);
+  box-shadow:
+    inset 0 3px #ffd5de,
+    inset 0 -3px #b73c67,
+    0 3px 0 #7d3e5a;
+}
+
+#rail {
+  border-color: #86435e;
+  background: linear-gradient(180deg, #fffafd, #ffeaf3);
+  box-shadow:
+    0 3px 0 #b9698b,
+    0 5px 4px #843b5c42,
+    inset 0 -3px 0 #f4c5d9;
+}
+
+#bar em {
+  background: #e6598e;
+}
+
+#board {
+  background: linear-gradient(180deg, #d98f69, #d78965 82%, #c87858);
+  box-shadow:
+    inset 0 0 0 calc(var(--gap) * .75) #ffd2ae,
+    inset 0 0 0 calc(var(--gap) * 1.1) #a65045,
+    inset 0 6px 10px #8f493f,
+    0 4px 0 #9c533e,
+    0 6px 0 #6e342a,
+    0 9px 10px #8c452f69;
+}
+
+.cell {
+  background: linear-gradient(155deg, #fffaf2, #ffedd5);
+}
+
+.cell:nth-child(2n) {
+  background: linear-gradient(155deg, #fff1e9, #ffe5d6);
+}
+
+#dialog::backdrop {
+  background: #4a243c8f;
+}
+
+#sheet {
+  border-color: #7d3e5a;
+  background: var(--shugo-cream);
+  box-shadow:
+    0 5px #bc668f,
+    0 8px #71324f,
+    0 12px 36px #3d173280,
+    inset 0 0 0 5px #ffd0e1,
+    inset 0 0 0 7px #f0cf91;
+}
+
+.cap {
+  color: #6f3151;
+  border-bottom-color: #e8a3bd;
+  background: repeating-linear-gradient(90deg, #ffc4da 0 27px, #ffd4e3 27px 54px);
+  box-shadow: inset 0 4px #fff1f7;
+}
+
+.ex,
+.modal-close,
+.circle > span {
+  border-color: #fff;
+}
+
+.ex {
+  color: #fff;
+  background: linear-gradient(145deg, #f58ab2, #cb4779);
+  box-shadow: 0 3px 0 #8d355d;
+}
+
+.tabs .active,
+.selectors .sel,
+.settings .btn:not(.soft) {
+  color: #fff;
+  border-color: #7d3e5a;
+  background: linear-gradient(#f58ab2, #d95389);
+  box-shadow: inset 0 2px #ffd5e3a8, 0 2px #8d4567;
+}
+
+.content {
+  scrollbar-color: #dc9fbd transparent;
+}
+
+.rack .look.active,
+.look.active {
+  border-color: #e6598e;
+  box-shadow: 0 0 0 2px #ffd1e1, 0 3px #b95f86;
+}
+
+.rankframe,
+.framed {
+  --rim: #bf7a9e;
+}
+
+.draw .showcase {
+  border-color: #6e4a8c;
+  background:
+    radial-gradient(ellipse at 78% 100%, #ffb0c5 0, #b58ad9 28%, transparent 70%),
+    radial-gradient(ellipse at 40% 162%, #ffe2d5, #8870c0 54%, #39245f 85%);
+}
+
+.toast,
+.panelToast {
+  border-color: #fff;
+  background: #fff8fb;
+  box-shadow: 0 4px 0 #d39ab6, 0 12px 24px #4d244238;
+}
+
+/* Softer, sweeter storybook accents while preserving the original layout. */
+.customer::before {
+  width: 72%;
+  height: 9%;
+  background: radial-gradient(ellipse, #d45c8d52 0%, #e886b033 55%, transparent 76%);
+}
+
+.customer .tag {
+  border-color: #a9577d;
+  box-shadow:
+    inset 0 2px #fff9,
+    0 3px #b76b91,
+    0 5px 8px #8a3f6330;
+}
+
+.wish {
+  border-color: #ad5b82;
+  background: linear-gradient(#ffffff, #fff4fa);
+  box-shadow:
+    0 3px 0 #9c4f744d,
+    inset 0 -3px #ffd9e8;
+}
+
+.wish::after {
+  background: #fff4fa;
+}
+
+.avatar {
+  filter: drop-shadow(0 4px 2px #7b355648);
+}
+
+.served-stamp,
+.panelToast {
+  border-color: #fff;
+}
+
+/* One bundled sprite per character, distinct choreography per character. */
+@keyframes shugo-cheer {
+  0%, 100% { transform: translateY(0) rotate(-1deg) scale(1); }
+  11% { transform: translateY(2px) rotate(0deg) scale(1.045, .94); }
+  24% { transform: translateY(-15px) rotate(5deg) scale(.985, 1.035); }
+  38% { transform: translateY(0) rotate(-4deg) scale(1.03, .97); }
+  52% { transform: translateY(-5px) rotate(3deg) scale(1); }
+  66% { transform: translateY(0) rotate(0deg) scale(1); }
+  79% { transform: translateY(-9px) rotate(-5deg) scale(.99, 1.025); }
+}
+
+@keyframes shugo-artpose {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  17% { transform: translate(-3px, -2px) rotate(-6deg); }
+  34% { transform: translate(3px, -3px) rotate(5deg); }
+  50% { transform: translate(-4px, -5px) rotate(-10deg) scale(1.025); }
+  66% { transform: translate(4px, -2px) rotate(4deg); }
+  82% { transform: translate(0, -7px) rotate(-2deg); }
+}
+
+@keyframes shugo-softsway {
+  0%, 100% { transform: translateY(0) rotate(-1deg) scale(1); }
+  20% { transform: translate(-3px, 1px) rotate(-4deg) scale(1.025, .98); }
+  43% { transform: translate(0, -7px) rotate(0deg) scale(.985, 1.025); }
+  64% { transform: translate(3px, 1px) rotate(4deg) scale(1.025, .98); }
+  83% { transform: translate(0, -4px) rotate(0deg) scale(1); }
+}
+
+@keyframes shugo-sparkle {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); filter: drop-shadow(0 4px 2px #7b355648); }
+  18% { transform: translateY(-8px) rotate(-6deg) scale(1.04); filter: drop-shadow(0 7px 5px #e65b9844); }
+  36% { transform: translateY(-2px) rotate(7deg) scale(.99); }
+  52% { transform: translateY(-13px) rotate(-3deg) scale(1.055); filter: drop-shadow(0 9px 7px #f0b14a55); }
+  70% { transform: translateY(0) rotate(5deg) scale(1.015); }
+  85% { transform: translateY(-5px) rotate(-3deg) scale(1.02); }
+}
+
+@keyframes shugo-mischief {
+  0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+  15% { transform: translateX(-6px) rotate(-8deg) scale(1.03, .97); }
+  30% { transform: translateX(6px) rotate(8deg) scale(.97, 1.03); }
+  47% { transform: translateY(-10px) rotate(-5deg) scale(1.04); }
+  62% { transform: translateY(2px) rotate(6deg) scale(1.05, .94); }
+  78% { transform: translateX(-3px) rotate(-4deg); }
+}
+
+@keyframes shugo-sweetwave {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  16% { transform: translateY(-3px) rotate(-4deg) scale(1.015); }
+  32% { transform: translateY(-11px) rotate(3deg) scale(.99, 1.02); }
+  48% { transform: translateY(-2px) rotate(5deg) scale(1.025); }
+  65% { transform: translateY(-7px) rotate(-3deg); }
+  82% { transform: translateY(1px) rotate(2deg) scale(1.02, .98); }
+}
+
+.customer .avatar,
+.fitting img,
+.showcase img,
+.rack .look img,
+.petCard img {
+  transform-origin: 50% 92%;
+  will-change: transform;
+}
+
+.customer .avatar[src*="ran.png"],
+.customer .avatar[src*="yaya.png"],
+.customer .avatar[src*="pepe.png"],
+.customer .avatar[src*="kukai.png"],
+.customer .avatar[src*="daichi.png"],
+.customer .avatar[src*="musashi.png"],
+.fitting img[src*="ran.png"],
+.fitting img[src*="yaya.png"],
+.fitting img[src*="pepe.png"],
+.showcase img[src*="ran.png"],
+.rack .look img[src*="ran.png"] {
+  animation: shugo-cheer 3.15s ease-in-out infinite;
+}
+
+.customer .avatar[src*="miki.png"],
+.customer .avatar[src*="kairi.png"],
+.customer .avatar[src*="rhythm.png"],
+.customer .avatar[src*="ikuto.png"],
+.customer .avatar[src*="musashi.png"],
+.fitting img[src*="miki.png"],
+.fitting img[src*="kairi.png"],
+.showcase img[src*="miki.png"],
+.rack .look img[src*="miki.png"] {
+  animation: shugo-artpose 3.7s ease-in-out infinite;
+}
+
+.customer .avatar[src*="su.png"],
+.customer .avatar[src*="temari.png"],
+.customer .avatar[src*="nadeshiko.png"],
+.customer .avatar[src*="nagihiko.png"],
+.fitting img[src*="su.png"],
+.fitting img[src*="temari.png"],
+.showcase img[src*="su.png"],
+.rack .look img[src*="su.png"] {
+  animation: shugo-softsway 3.45s ease-in-out infinite;
+}
+
+.customer .avatar[src*="dia.png"],
+.customer .avatar[src*="iru.png"],
+.customer .avatar[src*="eru.png"],
+.customer .avatar[src*="utau.png"],
+.customer .avatar[src*="nana.png"],
+.customer .avatar[src*="kiseki.png"],
+.fitting img[src*="dia.png"],
+.fitting img[src*="iru.png"],
+.showcase img[src*="dia.png"],
+.rack .look img[src*="dia.png"] {
+  animation: shugo-sparkle 3.9s cubic-bezier(.38, .02, .28, 1) infinite;
+}
+
+.customer .avatar[src*="xdia.png"],
+.customer .avatar[src*="xcharacter.png"],
+.fitting img[src*="xdia.png"],
+.fitting img[src*="xcharacter.png"],
+.showcase img[src*="xdia.png"],
+.rack .look img[src*="xcharacter.png"] {
+  animation: shugo-mischief 2.95s ease-in-out infinite;
+}
+
+.customer .avatar[src*="amu.png"],
+.customer .avatar[src*="tadase.png"],
+.customer .avatar[src*="rima.png"],
+.customer .avatar[src*="lulu.png"],
+.customer .avatar[src*="hikaru.png"],
+.customer .avatar[src*="yoru.png"],
+.customer .avatar[src*="kusukusu.png"],
+.fitting img[src*="amu.png"],
+.fitting img[src*="tadase.png"],
+.showcase img[src*="amu.png"],
+.rack .look img[src*="amu.png"] {
+  animation: shugo-sweetwave 3.3s ease-in-out infinite;
+}
+
+.customer:nth-child(2) .avatar,
+.customer:nth-child(2) .fitting img {
+  animation-delay: -.72s;
+}
+
+.customer:nth-child(3) .avatar {
+  animation-delay: -1.46s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
