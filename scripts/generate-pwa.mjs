@@ -38,6 +38,7 @@ const precache = files.filter((file) => {
   if (/^assets\/index-[^/]+\.(?:js|css)$/.test(file)) return true;
   if (file.startsWith("assets/characters/") && coreCharacters.has(path.basename(file))) return true;
   if (file.startsWith("assets/shugo-icons/")) return true;
+  if (file.startsWith("assets/backgrounds/")) return true;
   if (/^eco32\/(?:f\d+|mA\d+|mB\d+|mC\d+|i\d+)-/.test(file)) return true;
   if (/^media50\/(?:kitchen|diner22|i\d+|cup|pins)-/.test(file)) return true;
   return false;

@@ -56,6 +56,20 @@
   if (window.ShugoRoster) window.ShugoRoster.applyToMaps(artMap, thumbMap32);
 
   if (typeof artMap === "object") {
+    const background = (name) => `./assets/backgrounds/${name}.webp`;
+    artMap.kitchen = background("kitchen");
+    artMap.diner22 = background("party");
+    artMap.party = background("party");
+    artMap.glade = background("glade");
+    for (const key of ["event16welcome", "event16feast", "event16ghost", "event16ice", "event16luck", "event16rain"]) {
+      artMap[key] = background("event");
+    }
+    for (let n = 0; n < 4; n += 1) {
+      for (let level = 1; level <= 5; level += 1) {
+        artMap[`room${n}v${level}`] = background(`room-${n}`);
+        artMap[`lot${n}v${level}`] = background(`lot-${n}`);
+      }
+    }
     artMap.nini = pathFor("amu");
     artMap.niniGift42 = pathFor("dia");
     artMap.chef0 = pathFor("ran");
@@ -64,6 +78,17 @@
     artMap.judge0 = pathFor("amu");
     artMap.judge1 = pathFor("tadase");
     artMap.judge2 = pathFor("utau");
+    Object.assign(artMap, {
+      snail: pathFor("ran"),
+      cactus: pathFor("miki"),
+      raccoon: pathFor("su"),
+      bandit: pathFor("xcharacter"),
+      sack: pathFor("xdia"),
+      rag0: pathFor("ran"),
+      rag1: pathFor("miki"),
+      rag2: pathFor("su"),
+      sorry: pathFor("xcharacter"),
+    });
     const icon = (name) => `./assets/shugo-icons/${name}.png`;
     Object.assign(artMap, {
       cup: icon("rank"),
@@ -77,6 +102,9 @@
       i7: icon("timer"),
     });
   }
+
+  document.documentElement.style.setProperty("--kitchen-image", `url(${artMap.kitchen})`);
+  document.documentElement.style.setProperty("--ball", `url(${artMap.party})`);
 
   // The original bundle hydrates data-graphic images before this patch runs.
   // Re-apply them immediately so even the opening animation uses Guardian Chara art.

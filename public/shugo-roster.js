@@ -352,10 +352,12 @@
 
   function renderTabs(active) {
     return `
-      <div class="roster-tabs">
-        <button class="${active === "draw" ? "active" : ""}" data-roster-view="draw">抽人物</button>
-        <button class="${active === "skins" ? "active" : ""}" data-roster-view="skins">抽皮肤</button>
-        <button class="${active === "collection" ? "active" : ""}" data-roster-view="collection">人物图鉴 · ${ownedCount()}/29</button>
+      <div class="roster-tabs roster-pool-tabs">
+        <button class="${active === "draw" ? "active" : ""}" data-roster-view="draw">人物抽奖</button>
+        <button class="${active === "skins" ? "active" : ""}" data-roster-view="skins">服装抽奖</button>
+      </div>
+      <div class="roster-mode-links">
+        <button class="${active === "collection" ? "active" : ""}" data-roster-view="collection">人物图鉴 / 换装 · ${ownedCount()}/29</button>
       </div>`;
   }
 
@@ -379,8 +381,8 @@
         </div>
       </div>
       <div class="roster-draw-actions">
-        <button class="roster-draw-button single" data-roster-draw="1"><span>祈愿一次</span><small>金币 100</small></button>
-        <button class="roster-draw-button ten" data-roster-draw="10"><span>祈愿十次</span><small>金币 900</small></button>
+        <button class="roster-draw-button single" data-roster-draw="1"><span>人物抽奖一次</span><small>金币 100</small></button>
+        <button class="roster-draw-button ten" data-roster-draw="10"><span>人物抽奖十次</span><small>金币 900</small></button>
       </div>
       <div class="roster-gift-row">
         <span>人物奖池：单抽 100 金币 · 十连 900 金币</span>
@@ -420,8 +422,8 @@
         </div>
       </div>
       <div class="roster-draw-actions">
-        <button class="roster-draw-button single" data-roster-skin-draw="1"><span>祈愿皮肤一次</span><small>金币 200</small></button>
-        <button class="roster-draw-button ten" data-roster-skin-draw="10"><span>祈愿皮肤十次</span><small>金币 1800</small></button>
+        <button class="roster-draw-button single" data-roster-skin-draw="1"><span>服装抽奖一次</span><small>金币 200</small></button>
+        <button class="roster-draw-button ten" data-roster-skin-draw="10"><span>服装抽奖十次</span><small>金币 1800</small></button>
       </div>
       <div class="roster-gift-row">
         <span>皮肤奖池：单抽 200 金币 · 十连 1800 金币</span>
@@ -529,12 +531,12 @@
   function render() {
     ensureLayer();
     document.getElementById("shugoRosterTitle").textContent =
-      view === "draw" ? "守护甜心·人物祈愿" : view === "skins" ? "星光衣装·皮肤祈愿" : "人物图鉴与觉醒阵容";
+      view === "draw" ? "守护甜心·人物抽奖" : view === "skins" ? "星光衣装·服装抽奖" : "人物图鉴与觉醒阵容";
     document.getElementById("shugoRosterKicker").textContent =
       view === "draw"
         ? "SHUGO CHARA · CHARACTER GACHA"
         : view === "skins"
-          ? "SHUGO CHARA · 580 DRESS-UP SKINS"
+          ? "SHUGO CHARA · OUTFIT GACHA · 580 SKINS"
           : "SHUGO CHARA · AWAKENED LINEUP";
     document.getElementById("shugoRosterBody").innerHTML =
       view === "draw" ? renderDraw() : view === "skins" ? renderSkins() : renderCollection();
