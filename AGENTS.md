@@ -13,6 +13,9 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - The user prefers a free offline local installation over paid public hosting.
 - The primary phone deliverable is a sideloadable Android APK built with Capacitor; keep all game assets and fonts bundled inside the APK.
 - Do not deploy to a paid hosting target without explicit confirmation.
-- Keep the complete original game systems (gacha, 265-outfit wardrobe, home, achievements, events, mail, sound settings, jukebox, save protection, etc.); never replace them with a simplified prototype.
+- Keep the complete original kitchen systems (home, achievements, events, mail, sound settings, jukebox, save protection, etc.); never replace them with a simplified prototype.
 - Preserve the warm, cute storybook kitchen UI and real ingredient illustrations. The theme remains Guardian Chara with a sweeter pastel treatment.
 - Characters shown at the top of the kitchen must remain animated with distinct actions per character rather than sharing one identical bob animation.
+- Character gacha and skin gacha are separate pools that both spend the original kitchen coins: character 100 single / 900 ten-pull; skin 200 single / 1800 ten-pull.
+- There are 29 collectible characters and 20 equipable skins per character (580 skins total). Pepe is SSR; skin selection must update the equipped kitchen character sprite.
+- Serving response previews use original anime-style character voice clips, not the original animal mascot voices.
