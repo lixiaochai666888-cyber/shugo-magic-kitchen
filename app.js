@@ -3306,7 +3306,7 @@ if(tryGarden&&!s){
  s.home.lots=[1,1,1,1];s.home.credit=0;s.diamonds=12000;s.coins=30000;
  K.daily(s,Date.now());s.coins=30000;
 }
-s=s||K.fresh();s.rank35=rankRecord35(s);if(!s.kitchenID)s.kitchenID=vault19.id();K.daily(s,Date.now());
+s=s||K.fresh();s.rank35=rankRecord35(s);if(!s.kitchenID)s.kitchenID=vault19.id();K.daily(s,Date.now());window.__shugoGetGame=()=>({state:s,save,wallet,render});
 let r=s.round||K.begin(s,0),selected=-1,time=performance.now(),lastWrite=0,modal='',drag=null,notice,hideNotice,fxTime,finishLock=false,showcase=0,preview=s.wear[0],aud,lock=false;
 let food,pranks,menuWarm50;
 function syncMenu(){
