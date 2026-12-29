@@ -112,12 +112,14 @@
     const key = img.getAttribute("data-graphic");
     if (key && artMap[key]) img.src = artMap[key];
   });
+  const openingBackground = document.querySelector("#opening17 .back17");
+  if (openingBackground) openingBackground.src = artMap.diner22;
 
   const brand = document.querySelector("#brand");
   if (brand) {
-    brand.setAttribute("aria-label", "甜心魔法厨房，查看玩法");
+    brand.setAttribute("aria-label", "甜心小食堂，查看玩法");
     const label = brand.querySelector("span");
-    if (label) label.innerHTML = "甜心<wbr>魔法厨房";
+    if (label) label.innerHTML = "甜心<wbr>小食堂";
   }
 
   const drawLabel = document.querySelector("#gacha b");

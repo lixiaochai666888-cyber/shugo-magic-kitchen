@@ -23,6 +23,20 @@ body,
   background-color: #ffd7e5;
 }
 
+#scene {
+  background-image: url("./assets/backgrounds/kitchen.webp") !important;
+  background-size: cover !important;
+  background-position: center !important;
+}
+
+#starting {
+  background-image:
+    linear-gradient(rgba(75, 43, 92, .12), rgba(75, 43, 92, .12)),
+    url("./assets/backgrounds/party.webp") !important;
+  background-size: cover !important;
+  background-position: center !important;
+}
+
 #brand {
   color: #b33d6d;
   filter: drop-shadow(0 3px 0 #8f3c6180);
