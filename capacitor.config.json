@@ -1,0 +1,11 @@
+{
+  "appId": "com.shugochara.magickitchen",
+  "appName": "甜心魔法厨房",
+  "webDir": "dist/client",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
