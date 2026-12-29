@@ -22,3 +22,5 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - The locked home shortcut must stay hidden instead of covering the order bubbles; once unlocked it stays docked outside the gameplay on wide screens and in the hint strip on tall screens.
 - The bottom kitchen menu exposes character gacha and outfit gacha as two direct, separately labelled buttons; wardrobe and character collection remain available inside those panels.
 - Character motion uses small desktop-pet hops, steps and tilts only; no full-circle spins or exaggerated dance flips.
+- The starter kitchen mascots also blink, wave one arm and raise a hand with small heart particles; limb layers must work with every equipped skin sprite.
+- Do not regenerate or redesign the current skin artwork for now; the user is preparing replacement skin assets separately.

@@ -66,6 +66,43 @@
     { id: 19, name: "彩框庆典", rarity: "SSR" },
   ];
   const outfitByKey = Object.fromEntries(outfits.map((outfit) => [outfit.id, outfit]));
+  // The four starter mascots use a tiny CSS rig cut from their own artwork.
+  // Arm shapes are normalised to the 1254 square canvas, so every 512px outfit
+  // sprite inherits the same limb motion without shipping hundreds of layers.
+  const petMotion = {
+    ran: {
+      arm: [[.398, .595], [.407, .64], [.395, .688], [.365, .708], [.325, .71], [.265, .694], [.276, .665], [.31, .64], [.345, .612]],
+      pivot: [.401, .625],
+      raise: 30,
+      heart: 48,
+      heartColor: "#ff5a91",
+      blink: "5.4s",
+    },
+    miki: {
+      arm: [[.398, .598], [.41, .64], [.398, .684], [.37, .704], [.335, .708], [.295, .695], [.298, .672], [.33, .65], [.35, .616]],
+      pivot: [.402, .63],
+      raise: 30,
+      heart: 48,
+      heartColor: "#738dff",
+      blink: "6.1s",
+    },
+    su: {
+      arm: [[.398, .59], [.41, .63], [.398, .675], [.375, .699], [.34, .706], [.30, .696], [.278, .675], [.288, .652], [.325, .63], [.355, .606]],
+      pivot: [.403, .622],
+      raise: 30,
+      heart: 48,
+      heartColor: "#4fc783",
+      blink: "5.8s",
+    },
+    dia: {
+      arm: [[.378, .552], [.40, .585], [.393, .63], [.365, .68], [.33, .707], [.285, .71], [.255, .682], [.255, .648], [.285, .626], [.315, .602], [.345, .575]],
+      pivot: [.392, .59],
+      raise: 28,
+      heart: 46,
+      heartColor: "#f4ad36",
+      blink: "6.5s",
+    },
+  };
   const defaults = {
     owned: ["ran", "miki", "su", "dia"],
     equipped: ["ran", "miki", "su", "dia"],
@@ -130,6 +167,94 @@
     outfit > 0 ? skinPath(id, outfit) : `./assets/characters/${id}.png`;
   const ownedCount = () => characters.filter((character) => state.owned.includes(character.id)).length;
   const ownedSkinCount = () => state.skins.length;
+  const mirrorArm = (points) => points.map(([x, y]) => [1 - x, y]);
+  const polygonCss = (points) =>
+    `polygon(${points.map(([x, y]) => `${(x * 100).toFixed(2)}% ${(y * 100).toFixed(2)}%`).join(",")})`;
+
+  function bodyMaskUri(armPoints) {
+    const serialise = (points) => points.map(([x, y]) => `${Math.round(x * 1000)},${Math.round(y * 1000)}`).join(" ");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"><rect width="1000" height="1000" fill="white"/><polygon points="${serialise(armPoints)}" fill="black"/><polygon points="${serialise(mirrorArm(armPoints))}" fill="black"/></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+
+  function setMask(image, mask) {
+    image.style.webkitMaskImage = mask;
+    image.style.maskImage = mask;
+    image.style.webkitMaskSize = "100% 100%";
+    image.style.maskSize = "100% 100%";
+    image.style.webkitMaskRepeat = "no-repeat";
+    image.style.maskRepeat = "no-repeat";
+  }
+
+  function ensurePet(button, image, character, slot) {
+    const motion = petMotion[character.id];
+    let pet = button.querySelector(":scope > .shugo-pet");
+
+    if (!motion) {
+      if (pet && pet.contains(image)) {
+        image.classList.remove("pet-body");
+        image.removeAttribute("style");
+        pet.replaceWith(image);
+      }
+      return;
+    }
+
+    if (!pet) {
+      pet = document.createElement("div");
+      pet.className = "shugo-pet";
+      image.replaceWith(pet);
+      pet.append(image);
+    }
+
+    const layer = (className) => {
+      const element = document.createElement("img");
+      element.className = `shugo-pet-layer ${className}`;
+      element.alt = "";
+      element.draggable = false;
+      element.setAttribute("aria-hidden", "true");
+      pet.append(element);
+      return element;
+    };
+    const left = pet.querySelector(":scope > .shugo-pet-arm-left") || layer("shugo-pet-arm shugo-pet-arm-left");
+    const right = pet.querySelector(":scope > .shugo-pet-arm-right") || layer("shugo-pet-arm shugo-pet-arm-right");
+    const blink = pet.querySelector(":scope > .shugo-pet-blink") || layer("shugo-pet-blink");
+    let heartA = pet.querySelector(":scope > .shugo-pet-heart-a");
+    let heartB = pet.querySelector(":scope > .shugo-pet-heart-b");
+    if (!heartA || !heartB) {
+      if (heartA) heartA.remove();
+      if (heartB) heartB.remove();
+      heartA = document.createElement("span");
+      heartB = document.createElement("span");
+      heartA.className = "shugo-pet-heart shugo-pet-heart-a";
+      heartB.className = "shugo-pet-heart shugo-pet-heart-b";
+      heartA.setAttribute("aria-hidden", "true");
+      heartB.setAttribute("aria-hidden", "true");
+      heartA.textContent = "♥";
+      heartB.textContent = "♥";
+      pet.append(heartA, heartB);
+    }
+
+    const source = image.getAttribute("src");
+    const armMask = bodyMaskUri(motion.arm);
+    image.classList.add("pet-body");
+    setMask(image, armMask);
+    left.src = source;
+    right.src = source;
+    left.style.clipPath = polygonCss(motion.arm);
+    right.style.clipPath = polygonCss(mirrorArm(motion.arm));
+    left.style.webkitClipPath = left.style.clipPath;
+    right.style.webkitClipPath = right.style.clipPath;
+    blink.src = `./assets/pet-motion/blink-${character.id}.webp`;
+
+    pet.dataset.character = character.id;
+    pet.style.setProperty("--arm-pivot-x", `${motion.pivot[0] * 100}%`);
+    pet.style.setProperty("--arm-pivot-y", `${motion.pivot[1] * 100}%`);
+    pet.style.setProperty("--raise-angle", `${motion.raise}deg`);
+    pet.style.setProperty("--heart-angle", `-${motion.heart}deg`);
+    pet.style.setProperty("--heart-color", motion.heartColor);
+    pet.style.setProperty("--blink-duration", motion.blink);
+    pet.style.setProperty("--motion-delay", `${slot * -1.65}s`);
+  }
 
   function applyToMaps(artMap, thumbMap32) {
     for (const map of [artMap, thumbMap32]) {
@@ -157,6 +282,7 @@
       const diet = old.replace(/^.*?查看做法\s*/, "");
       const next = `${character.name} 查看做法 ${diet}`.trim();
       if (old !== next) button.setAttribute("aria-label", next);
+      if (img) ensurePet(button, img, character, slot);
     });
     syncingNames = false;
   }
