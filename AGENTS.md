@@ -19,3 +19,6 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - Character gacha and skin gacha are separate pools that both spend the original kitchen coins: character 100 single / 900 ten-pull; skin 200 single / 1800 ten-pull.
 - There are 29 collectible characters and 20 equipable skins per character (580 skins total). Pepe is SSR; skin selection must update the equipped kitchen character sprite.
 - Serving response previews use original anime-style character voice clips, not the original animal mascot voices.
+- The locked home shortcut must stay hidden instead of covering the order bubbles; once unlocked it stays docked outside the gameplay on wide screens and in the hint strip on tall screens.
+- The bottom kitchen menu exposes character gacha and outfit gacha as two direct, separately labelled buttons; wardrobe and character collection remain available inside those panels.
+- Character motion uses small desktop-pet hops, steps and tilts only; no full-circle spins or exaggerated dance flips.

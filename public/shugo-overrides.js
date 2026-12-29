@@ -58,7 +58,7 @@
   if (typeof artMap === "object") {
     const background = (name) => `./assets/backgrounds/${name}.webp`;
     artMap.kitchen = background("kitchen");
-    artMap.diner22 = background("party");
+    artMap.diner22 = background("opening-portrait");
     artMap.party = background("party");
     artMap.glade = background("glade");
     for (const key of ["event16welcome", "event16feast", "event16ghost", "event16ice", "event16luck", "event16rain"]) {
@@ -105,6 +105,8 @@
 
   document.documentElement.style.setProperty("--kitchen-image", `url(${artMap.kitchen})`);
   document.documentElement.style.setProperty("--ball", `url(${artMap.party})`);
+  const openingView = document.querySelector("#opening17");
+  if (openingView) openingView.style.setProperty("--cafe17", `url("${artMap.diner22}")`);
 
   // The original bundle hydrates data-graphic images before this patch runs.
   // Re-apply them immediately so even the opening animation uses Guardian Chara art.
@@ -123,14 +125,14 @@
   }
 
   const drawLabel = document.querySelector("#gacha b");
-  if (drawLabel) drawLabel.textContent = "抽人物";
+  if (drawLabel) drawLabel.textContent = "人物抽奖";
   const drawButton = document.querySelector("#gacha");
-  if (drawButton) drawButton.setAttribute("aria-label", "抽人物，进入守护甜心人物祈愿");
+  if (drawButton) drawButton.setAttribute("aria-label", "人物抽奖，进入守护甜心人物祈愿");
   const purseButton = document.querySelector("#purse");
-  if (purseButton) purseButton.setAttribute("aria-label", "金币，去抽人物");
+  if (purseButton) purseButton.setAttribute("aria-label", "金币，去人物抽奖或服装抽奖");
   const rosterLabel = document.querySelector("#closet b");
-  if (rosterLabel) rosterLabel.textContent = "人物";
+  if (rosterLabel) rosterLabel.textContent = "服装抽奖";
   const rosterButton = document.querySelector("#closet");
-  if (rosterButton) rosterButton.setAttribute("aria-label", "人物图鉴，更换觉醒阵容");
+  if (rosterButton) rosterButton.setAttribute("aria-label", "服装抽奖，进入星光衣装皮肤祈愿");
   if (window.ShugoRoster) window.ShugoRoster.syncKitchenNames();
 })();

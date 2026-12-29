@@ -169,12 +169,12 @@
     layer.hidden = true;
     layer.innerHTML = `
       <div class="shugo-roster-backdrop" data-roster-close></div>
-      <section class="shugo-roster-panel" role="dialog" aria-modal="true" aria-label="甜心人物祈愿与觉醒阵容">
+      <section class="shugo-roster-panel" role="dialog" aria-modal="true" aria-label="守护甜心人物抽奖、服装抽奖与换装图鉴">
         <div class="shugo-roster-ribbon" aria-hidden="true"><i></i><img src="./icons/icon-192.png" alt=""><i></i></div>
-        <header class="shugo-roster-head">
+        <div class="shugo-roster-head">
           <div><small id="shugoRosterKicker">SHUGO CHARA CHARACTER GACHA</small><h2 id="shugoRosterTitle"></h2></div>
           <button type="button" class="shugo-roster-close" data-roster-close aria-label="关闭">×</button>
-        </header>
+        </div>
         <div class="shugo-roster-body" id="shugoRosterBody"></div>
       </section>`;
     document.body.append(layer);
@@ -546,7 +546,7 @@
     if (event.key === "Escape" && layer && !layer.hidden) close();
   });
 
-  // Capture the original gacha/wardrobe entry points and replace them with character collection.
+  // Open the matching Shugo pool directly while keeping wardrobe links inside the skin page.
   document.addEventListener(
     "click",
     (event) => {
@@ -554,7 +554,7 @@
       if (!entry) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      const target = entry.id === "closet" || entry.dataset.act?.startsWith("closet") ? "collection" : "draw";
+      const target = entry.id === "closet" || entry.dataset.act?.startsWith("closet") ? "skins" : "draw";
       open(target);
     },
     true,
