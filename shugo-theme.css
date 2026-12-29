@@ -37,6 +37,25 @@ body,
   background-position: center !important;
 }
 
+#opening17 {
+  background-image:
+    linear-gradient(rgba(78, 43, 98, .18), rgba(78, 43, 98, .18)),
+    url("./assets/backgrounds/opening-portrait.webp") !important;
+  background-size: cover !important;
+  background-position: center !important;
+}
+
+#opening17 .stage17 {
+  background-color: #f8ddec !important;
+}
+
+#opening17 .back17 {
+  object-fit: cover !important;
+  object-position: center !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 #brand {
   color: #b33d6d;
   filter: drop-shadow(0 3px 0 #8f3c6180);
