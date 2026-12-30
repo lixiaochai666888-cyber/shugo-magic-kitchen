@@ -315,7 +315,8 @@
           <button type="button" class="shugo-roster-close" data-roster-close aria-label="关闭">×</button>
         </div>
         <div class="shugo-roster-body" id="shugoRosterBody"></div>
-      </section>`;
+      </section>
+      <div class="roster-reveal-layer" id="shugoRosterReveal" hidden></div>`;
     document.body.append(layer);
     layer.addEventListener("click", onLayerClick);
     return layer;
@@ -331,10 +332,109 @@
   }
 
   function close() {
+    closeReveal();
     if (layer) layer.hidden = true;
   }
 
+  function closeReveal() {
+    const reveal = document.getElementById("shugoRosterReveal");
+    if (reveal) {
+      reveal.hidden = true;
+      reveal.innerHTML = "";
+    }
+    if (results.length) {
+      results = [];
+      render();
+    }
+  }
+
+  function showReveal() {
+    if (!results.length) return;
+    const reveal = document.getElementById("shugoRosterReveal");
+    if (!reveal) return;
+    const ten = results.length > 1;
+    const newCount = results.filter((entry) => entry.isNew).length;
+    const skinCount = results.filter((entry) => entry.kind === "skin").length;
+    const summary = skinCount
+      ? `服装 ${results.length} 件，其中 ${newCount} 件新解锁${results.length > newCount ? ` · 重复返还 ${results.filter((entry) => !entry.isNew).reduce((sum, entry) => sum + entry.bonus, 0)} 星辉` : ""}`
+      : `${results.length} 位伙伴，其中 ${newCount} 位新加入${results.length > newCount ? ` · 重复返还 ${results.filter((entry) => !entry.isNew).reduce((sum, entry) => sum + entry.bonus, 0)} 星辉` : ""}`;
+    const cards = results.map((entry, index) => {
+      const character = byId[entry.id];
+      const isSkin = entry.kind === "skin";
+      const title = isSkin ? entry.name : character.name;
+      const note = entry.isNew ? (isSkin ? "新皮肤解锁" : "新人物加入") : `重复觉醒 +${entry.bonus} 星辉`;
+      const src = imagePath(character.id, isSkin ? entry.outfit : state.selectedSkin[character.id] ?? 0);
+      return `
+        <button type="button" class="reveal-flip-card rarity-${entry.rarity}" data-reveal-card="${index}" data-reveal-label="${entry.rarity} · ${title} · ${note}" aria-label="第 ${index + 1} 张卡，未翻开">
+          <span class="reveal-card-inner">
+            <span class="reveal-card-back"><i>✦</i><b>${isSkin ? "星光衣装" : "甜心祈愿"}</b><small>点击翻牌</small></span>
+            <span class="reveal-card-front">
+              <span class="roster-rarity">${entry.rarity}</span>
+              <img src="${src}" alt="${title}">
+              <strong>${title}</strong>
+              <small>${note}</small>
+              <em>${entry.isNew ? "NEW" : "重复"}</em>
+            </span>
+          </span>
+        </button>`;
+    }).join("");
+    reveal.dataset.allRevealed = "false";
+    reveal.dataset.summary = summary;
+    reveal.innerHTML = `
+      <section class="roster-reveal-panel ${skinCount ? "skin-reveal" : ""}" role="dialog" aria-modal="true" aria-labelledby="shugoRevealTitle">
+        <small>${ten ? "TEN PULL · 祈愿结果" : "GACHA · 祈愿结果"}</small>
+        <h2 id="shugoRevealTitle">${ten ? "十连祈愿 · 翻开卡牌" : "祈愿结果 · 翻开卡牌"}</h2>
+        <p class="roster-reveal-summary">点击任意卡牌逐张翻开，或点「一键反转」全部揭晓。</p>
+        <div class="reveal-cards count-${results.length}">${cards}</div>
+        <button type="button" class="roster-reveal-ok" data-reveal-action>一键反转</button>
+      </section>`;
+    reveal.hidden = false;
+  }
+
+  function flipRevealCard(card) {
+    if (!card || card.classList.contains("flipped")) return;
+    card.classList.add("flipped");
+    card.setAttribute("aria-label", card.dataset.revealLabel || "已翻开的卡牌");
+    const reveal = card.closest("#shugoRosterReveal");
+    if (!reveal) return;
+    const all = [...reveal.querySelectorAll(".reveal-flip-card")].every((item) => item.classList.contains("flipped"));
+    if (all) {
+      reveal.dataset.allRevealed = "true";
+      const button = reveal.querySelector("[data-reveal-action]");
+      if (button) {
+        button.disabled = false;
+        button.textContent = "收下啦";
+      }
+      const summary = reveal.querySelector(".roster-reveal-summary");
+      if (summary) summary.textContent = reveal.dataset.summary || "全部卡牌已翻开。";
+    }
+  }
+
+  function revealAllCards() {
+    const reveal = document.getElementById("shugoRosterReveal");
+    if (!reveal || reveal.dataset.allRevealed === "true") return closeReveal();
+    const cards = [...reveal.querySelectorAll(".reveal-flip-card:not(.flipped)")];
+    if (!cards.length) return flipRevealCard(reveal.querySelector(".reveal-flip-card:last-of-type"));
+    const button = reveal.querySelector("[data-reveal-action]");
+    if (button) button.disabled = true;
+    cards.forEach((card, index) => {
+      setTimeout(() => flipRevealCard(card), index * 85);
+    });
+  }
+
   function onLayerClick(event) {
+    const reveal = document.getElementById("shugoRosterReveal");
+    const revealAction = event.target.closest("[data-reveal-action]");
+    if (revealAction) {
+      if (reveal?.dataset.allRevealed === "true") return closeReveal();
+      return revealAllCards();
+    }
+    const flipCard = event.target.closest("[data-reveal-card]");
+    if (flipCard) return flipRevealCard(flipCard);
+    if (event.target.id === "shugoRosterReveal") {
+      if (reveal?.dataset.allRevealed === "true") closeReveal();
+      return;
+    }
     if (event.target.closest("[data-roster-close]")) return close();
     const tab = event.target.closest("[data-roster-view]");
     if (tab) {
@@ -410,6 +510,7 @@
     message = "";
     save();
     render();
+    showReveal();
   }
 
   function drawSkins(count) {
@@ -450,6 +551,7 @@
     message = "";
     save();
     render();
+    showReveal();
   }
 
   function equipCharacter(slot) {
