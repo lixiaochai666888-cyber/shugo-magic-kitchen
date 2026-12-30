@@ -3833,6 +3833,11 @@ grid.after(skills42);
 const combo42=document.createElement('button');
 combo42.id='combo42';combo42.type='button';combo42.className='combo42';
 $('rail').append(combo42);
+const homeBtn42=document.createElement('button');
+homeBtn42.id='home42';homeBtn42.type='button';homeBtn42.className='homeBtn42';homeBtn42.setAttribute('aria-label','返回主页');
+homeBtn42.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9h5v-5h3v5h5v-9"/></svg><b>主页</b>';
+$('wallet').insertBefore(homeBtn42,$('purse'));
+homeBtn42.onclick=()=>{if(dial.open)return;tapTone47([523],.06,.024);openHome42()};
 // The illustrated card pauses the clock. The short label stays in the logo slot.
 const shifts={
  treasure:{name:'美琪的藏宝时间',say:'美琪「这个我有了。可是它有点不一样！」',rule:'瓶盖 5 分，贝壳 10 分，金橡果 30 分，方块扣 10 分。30 秒内攒够 100 分可收工，220 分完美。积分换金币，最多 260 枚。每波 0.8 秒内点齐两件算双收，双收 23 波且没点过方块得 300 枚。',tip:'点宝物，别点方块！',color:'#226c54',tint:'#d7f4cb',tune:[523,659,988,1175]},
@@ -4802,6 +4807,29 @@ function panel(kind,title,body,foot='',locked=false){
  sheet.scrollTop=0;dial.scrollTop=0;luck20.move();
 }
 function closePanel(){stopRack32();if(modal==='parade'){clearJury();save()}if(dial.open)dial.close();dial.classList.remove('typing','wide6','nini42');modal='';time=performance.now();luck20.move()}
+function openHome42(){
+ if(dial.open||conflict||vault19.paused||vault19.limited)return;
+ const access=K.canVisit(s),cleared=s.best.filter(Boolean).length,perfect=s.best.filter(v=>v===2).length;
+ const cast=[0,1,2,3].map(n=>image('p'+n+'-1',names[n])).join('');
+ const choice=(action,cls,icon,title,copy,disabled=false)=>'<button type="button" class="homeChoice42 '+cls+'" data-act="'+action+'"'+(disabled?' disabled':'')+'><i>'+icon+'</i><span><b>'+title+'</b><small>'+copy+'</small></span><em>›</em></button>';
+ const body='<div class="homeHub42">'+
+  '<div class="homeCast42">'+cast+'</div>'+
+  '<div class="homeMeta42"><span>第 '+(r.n+1)+' 关 · '+K.menuAt(r.n).title+'</span><span>'+coins(s.coins)+'　'+gemValue(s.diamonds)+'</span><span>已通关 '+cleared+'　完美 '+perfect+'</span></div>'+
+  '<div class="homeChoices42">'+
+   choice('homeContinue42','primary','▶','继续通关','返回第 '+(r.n+1)+' 关继续营业')+
+   choice('homeGrove42','grove','⌂','进入家园',access?'照顾四位甜心的小屋与家具':'通过第 '+K.homeAfter+' 关后解锁',!access)+
+   choice('homeMap42','map','✦','选择关卡','已通关 '+cleared+' 关，可重玩旧关卡')+
+   choice('homeSettings42','settings','⚙','游戏设置','音乐、音效、存档与更多功能')+
+  '</div></div>';
+ panel('home42','甜心小食堂 · 主页',body,'',true)
+}
+function returnHome42(){
+ if(modal!=='grove'){if(!dial.open)openHome42();return}
+ if(tryGarden){save();location.reload();return}
+ stopRoom();villageView=null;clearTimeout(hintTimer6);
+ closePanel();
+ if(r.status!=='play')result();else openHome42()
+}
 function leave(){
  if(modal==='boon42')return;
  if(modal==='daily42')return daily42.leave();
@@ -7037,7 +7065,7 @@ function openGrove(){
  names.map((nm,j)=>'<button class="pal6 p6-'+j+'" id="pal6-'+j+'" data-act="pal6.'+j+'" aria-label="和'+nm+'玩"><span>'+guest(j)+'</span></button>').join('')+'</div></div>';
  const ticket=h.invites.length;
  panel('grove','四位甜心的家',
- '<div class="villageBar"><button class="woodBtn" data-act="exit">‹ '+(tryGarden?'退出试玩':r.status==='play'?'食堂':'返回')+'</button><h3>四位甜心的家</h3><button aria-label="查看钻石来源" data-act="gemInfo" id="plotWallet"></button></div>'+
+ '<div class="villageBar"><div class="groveLeft42"><button class="woodBtn" data-act="exit">‹ '+(tryGarden?'退出试玩':r.status==='play'?'食堂':'返回')+'</button><button class="woodBtn homeReturn42" data-act="homeReturn42">⌂ 主页</button></div><h3>四位甜心的家</h3><button aria-label="查看钻石来源" data-act="gemInfo" id="plotWallet"></button></div>'+
  stage+'<div class="villageDock"><div class="field15"><button class="gatherBtn" data-act="gather6">集合</button><p id="walkHint" aria-live="polite">'+idleMeadow()+'</p><button class="gatherBtn" id="homeMed15" data-act="homeMed15">成就</button></div><div class="meadowTools">'+
  '<button class="fairEntry'+(ticket?' hasTicket':'')+'" data-act="fairDoor">'+image('nini','亚梦')+'<span>精灵奖励<small>'+(ticket?ticket+' 次待玩':'第 '+nextFair()+' 关')+'</small></span></button>'+
  '<button class="gather6" data-act="furnish">'+image('dec12')+'<span>家具抽卡<small id="have15">'+owned15()+' / 100</small></span></button>'+
@@ -8042,6 +8070,11 @@ const daily42=(()=>{
 })();
 
 const actions={
+ homeContinue42:closePanel,
+ homeGrove42:()=>{if(!K.canVisit(s))return;closePanel();openGrove()},
+ homeMap42:()=>{closePanel();map()},
+ homeSettings42:()=>{closePanel();pause()},
+ homeReturn42:returnHome42,
  boon:i=>chooseBoon42(boonOptions42()[i]),skillIng:chooseIngredient42,
  dailyShow42:daily42.show,dailyTake42:daily42.take,
  bakeShow37:bakes37.show,bakeWear37:bakes37.wear,bakeTake37:bakes37.take,
