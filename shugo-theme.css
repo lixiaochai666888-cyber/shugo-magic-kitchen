@@ -1888,7 +1888,13 @@ body,
 .shugo-pet-blink {
   z-index: 5;
   opacity: 0;
+  transform: scale(var(--skin-scale, .968));
   animation: shugo-pet-blink var(--blink-duration, 5.6s) step-end var(--motion-delay, 0s) infinite;
+}
+
+.shugo-pet[data-rig="off"] .shugo-pet-arm,
+.shugo-pet[data-rig="off"] .shugo-pet-heart {
+  display: none;
 }
 
 .shugo-pet-heart {
