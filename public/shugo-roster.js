@@ -44,26 +44,26 @@
   ];
   const byId = Object.fromEntries(characters.map((character) => [character.id, character]));
   const outfits = [
-    { id: 0, name: "甜心日常", rarity: "R" },
-    { id: 1, name: "樱粉制服", rarity: "R" },
-    { id: 2, name: "海盐水手", rarity: "R" },
-    { id: 3, name: "薄荷花园", rarity: "R" },
-    { id: 4, name: "柠檬假日", rarity: "R" },
-    { id: 5, name: "星夜睡衣", rarity: "R" },
-    { id: 6, name: "蝴蝶结派对", rarity: "R" },
-    { id: 7, name: "墨镜潮服", rarity: "R" },
-    { id: 8, name: "校园书卷", rarity: "R" },
-    { id: 9, name: "软糖运动", rarity: "R" },
-    { id: 10, name: "天使羽翼", rarity: "SR" },
-    { id: 11, name: "小恶魔舞会", rarity: "SR" },
-    { id: 12, name: "樱花和服", rarity: "SR" },
-    { id: 13, name: "童话骑士", rarity: "SR" },
-    { id: 14, name: "黑桃魔术师", rarity: "SR" },
-    { id: 15, name: "梅花茶会", rarity: "SR" },
-    { id: 16, name: "偶像舞台", rarity: "SR" },
-    { id: 17, name: "国风小侠", rarity: "SSR" },
-    { id: 18, name: "星月神使", rarity: "SSR" },
-    { id: 19, name: "彩框庆典", rarity: "SSR" },
+    { id: 0, name: "复古街头", rarity: "R" },
+    { id: 1, name: "清新学院", rarity: "R" },
+    { id: 2, name: "运动活力", rarity: "R" },
+    { id: 3, name: "户外探险", rarity: "R" },
+    { id: 4, name: "冬日雪绒", rarity: "R" },
+    { id: 5, name: "夏日海滨", rarity: "R" },
+    { id: 6, name: "甜品咖啡", rarity: "R" },
+    { id: 7, name: "典雅礼服", rarity: "SSR" },
+    { id: 8, name: "国风雅韵", rarity: "R" },
+    { id: 9, name: "日式祭典", rarity: "SR" },
+    { id: 10, name: "洛丽塔复古", rarity: "SR" },
+    { id: 11, name: "蒸汽朋克", rarity: "SR" },
+    { id: 12, name: "未来科技", rarity: "SR" },
+    { id: 13, name: "魔法学院", rarity: "SR" },
+    { id: 14, name: "森林精灵", rarity: "R" },
+    { id: 15, name: "皇家骑士", rarity: "SSR" },
+    { id: 16, name: "甜酷舞台", rarity: "SR" },
+    { id: 17, name: "星际探索", rarity: "SR" },
+    { id: 18, name: "暗夜哥特", rarity: "SSR" },
+    { id: 19, name: "居家睡衣", rarity: "R" },
   ];
   const outfitByKey = Object.fromEntries(outfits.map((outfit) => [outfit.id, outfit]));
   // The four starter mascots use a tiny CSS rig cut from their own artwork.
@@ -73,6 +73,7 @@
     ran: {
       arm: [[.398, .595], [.407, .64], [.395, .688], [.365, .708], [.325, .71], [.265, .694], [.276, .665], [.31, .64], [.345, .612]],
       pivot: [.401, .625],
+      skinScale: .969,
       raise: 30,
       heart: 48,
       heartColor: "#ff5a91",
@@ -81,6 +82,7 @@
     miki: {
       arm: [[.398, .598], [.41, .64], [.398, .684], [.37, .704], [.335, .708], [.295, .695], [.298, .672], [.33, .65], [.35, .616]],
       pivot: [.402, .63],
+      skinScale: .961,
       raise: 30,
       heart: 48,
       heartColor: "#738dff",
@@ -89,6 +91,7 @@
     su: {
       arm: [[.398, .59], [.41, .63], [.398, .675], [.375, .699], [.34, .706], [.30, .696], [.278, .675], [.288, .652], [.325, .63], [.355, .606]],
       pivot: [.403, .622],
+      skinScale: .963,
       raise: 30,
       heart: 48,
       heartColor: "#4fc783",
@@ -97,6 +100,7 @@
     dia: {
       arm: [[.378, .552], [.40, .585], [.393, .63], [.365, .68], [.33, .707], [.285, .71], [.255, .682], [.255, .648], [.285, .626], [.315, .602], [.345, .575]],
       pivot: [.392, .59],
+      skinScale: .961,
       raise: 28,
       heart: 46,
       heartColor: "#f4ad36",
@@ -163,8 +167,7 @@
     return true;
   }
   const skinPath = (id, outfit) => `./assets/skins/${id}-${String(outfit).padStart(2, "0")}.webp`;
-  const imagePath = (id, outfit = state.selectedSkin[id] ?? 0) =>
-    outfit > 0 ? skinPath(id, outfit) : `./assets/characters/${id}.png`;
+  const imagePath = (id, outfit = state.selectedSkin[id] ?? 0) => skinPath(id, outfit);
   const ownedCount = () => characters.filter((character) => state.owned.includes(character.id)).length;
   const ownedSkinCount = () => state.skins.length;
   const mirrorArm = (points) => points.map(([x, y]) => [1 - x, y]);
@@ -235,20 +238,30 @@
     }
 
     const source = image.getAttribute("src");
-    const armMask = bodyMaskUri(motion.arm);
+    const activeOutfit = state.selectedSkin[character.id] ?? 0;
+    const rigActive = activeOutfit === 0;
+    const fitSkin = ([x, y]) => [
+      .5 + (x - .5) * motion.skinScale,
+      .5 + (y - .5) * motion.skinScale,
+    ];
+    const armPoints = motion.arm.map(fitSkin);
+    const pivot = fitSkin(motion.pivot);
     image.classList.add("pet-body");
-    setMask(image, armMask);
+    if (rigActive) setMask(image, bodyMaskUri(armPoints));
+    else setMask(image, "none");
     left.src = source;
     right.src = source;
-    left.style.clipPath = polygonCss(motion.arm);
-    right.style.clipPath = polygonCss(mirrorArm(motion.arm));
+    left.style.clipPath = rigActive ? polygonCss(armPoints) : "none";
+    right.style.clipPath = rigActive ? polygonCss(mirrorArm(armPoints)) : "none";
     left.style.webkitClipPath = left.style.clipPath;
     right.style.webkitClipPath = right.style.clipPath;
     blink.src = `./assets/pet-motion/blink-${character.id}.webp`;
 
     pet.dataset.character = character.id;
-    pet.style.setProperty("--arm-pivot-x", `${motion.pivot[0] * 100}%`);
-    pet.style.setProperty("--arm-pivot-y", `${motion.pivot[1] * 100}%`);
+    pet.dataset.rig = rigActive ? "on" : "off";
+    pet.style.setProperty("--skin-scale", motion.skinScale);
+    pet.style.setProperty("--arm-pivot-x", `${pivot[0] * 100}%`);
+    pet.style.setProperty("--arm-pivot-y", `${pivot[1] * 100}%`);
     pet.style.setProperty("--raise-angle", `${motion.raise}deg`);
     pet.style.setProperty("--heart-angle", `-${motion.heart}deg`);
     pet.style.setProperty("--heart-color", motion.heartColor);
@@ -543,8 +556,8 @@
           <p>每个人物都有 20 套不同打扮。皮肤奖池与原食堂共用金币，抽到后可在这里试穿并同步替换厨房顶部形象。</p>
         </div>
         <div class="roster-banner-art">
-          <img src="${skinPath("ran", 19)}" alt="小兰彩框庆典">
-          <img src="${skinPath("su", 10)}" alt="丝丝天使羽翼">
+          <img src="${skinPath("ran", 19)}" alt="小兰居家睡衣">
+          <img src="${skinPath("su", 10)}" alt="丝丝洛丽塔复古">
         </div>
       </div>
       <div class="roster-draw-actions">
