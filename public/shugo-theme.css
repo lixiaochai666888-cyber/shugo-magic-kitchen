@@ -1997,6 +1997,424 @@ body,
   }
 }
 
+/* Gameplay expansion: active mascot skills, set orders, combo streaks,
+   coin bursts and three-choice blessings. */
+#studio {
+  grid-template-rows: minmax(0, 35fr) minmax(0, 6fr) minmax(0, 38fr) minmax(0, 5fr) minmax(0, 5fr) minmax(0, 11fr);
+}
+
+.skills42 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 0;
+  padding: 1px 1.2%;
+  z-index: 3;
+}
+
+#studio.mini24 .skills42 {
+  display: none !important;
+}
+
+.skillEnergy42 {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  height: 78%;
+  min-height: 22px;
+  padding: 0 7px;
+  border: 1.5px solid #d59a45;
+  border-radius: 99px;
+  color: #a35813;
+  background: linear-gradient(#fffbe8, #ffe9a8);
+  box-shadow: 0 2px #bc6b4c, inset 0 2px #fff;
+  font-size: clamp(10px, 1.45vh, 13px);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.skillEnergy42 b {
+  color: #d8427a;
+  font-size: 1.12em;
+}
+
+.skill42 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 126px;
+  height: 88%;
+  min-height: 25px;
+  padding: 1px 5px;
+  overflow: hidden;
+  border: 1.5px solid #d896b4;
+  border-radius: 12px;
+  color: #6d3b52;
+  background: linear-gradient(#fffdfd, #ffeaf3);
+  box-shadow: 0 2px #ba6f91, inset 0 1px #fff;
+  text-align: left;
+}
+
+.skill42 img {
+  width: clamp(19px, 3vh, 29px);
+  height: clamp(19px, 3vh, 29px);
+  flex: 0 0 auto;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  box-shadow: 0 1px 2px #79415a55;
+}
+
+.skill42 span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.02;
+}
+
+.skill42 b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(9px, 1.32vh, 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skill42 small {
+  color: #a14b72;
+  font-size: clamp(9px, 1.25vh, 11px);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.skill42.ready {
+  border-color: #e1548c;
+  background: linear-gradient(#fff, #ffe0ed);
+  box-shadow: 0 2px #be4e7e, 0 0 7px #ff9fc4a8, inset 0 1px #fff;
+}
+
+.skill42.active {
+  color: #5c3511;
+  border-color: #f1a329;
+  background: linear-gradient(#fff8c9, #ffd358);
+  box-shadow: 0 2px #b86c1e, 0 0 8px #ffc44d;
+}
+
+.skill42:disabled {
+  opacity: .46;
+  filter: saturate(.4);
+}
+
+.combo42 {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  height: 82%;
+  min-height: 27px;
+  padding: 0 5px;
+  border: 1.5px solid #d29a42;
+  border-radius: 18px;
+  color: #743d25;
+  background: linear-gradient(#fffbe5, #ffdfa0);
+  box-shadow: 0 2px #aa5b2d, inset 0 1px #fff;
+  font-size: clamp(9px, 1.32vh, 12px);
+  white-space: nowrap;
+}
+
+.combo42[hidden] {
+  display: none;
+}
+
+.combo42 img {
+  width: clamp(17px, 2.8vh, 27px);
+  height: clamp(17px, 2.8vh, 27px);
+  object-fit: contain;
+}
+
+.combo42 i {
+  color: #a64a23;
+  font-style: normal;
+  font-size: .88em;
+}
+
+.comboTag42 {
+  color: #99501d;
+  font-weight: 900;
+}
+
+.combo42 b {
+  color: #bd376d;
+  font-weight: 1000;
+}
+
+.combo42 em {
+  position: absolute;
+  right: -4px;
+  top: -8px;
+  padding: 1px 4px;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  color: #fff;
+  background: #e64e83;
+  box-shadow: 0 1px 3px #71354a66;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 1000;
+}
+
+.combo42.half {
+  border-color: #e66a98;
+  background: linear-gradient(#fff9fd, #ffd6e7);
+}
+
+.combo42.done {
+  border-color: #43966f;
+  background: linear-gradient(#f4fff1, #c7f0c9);
+}
+
+.combo42.failed {
+  opacity: .62;
+  filter: saturate(.45);
+}
+
+.cell.wildCell42 {
+  background: conic-gradient(from 0deg, #ffd8ef, #fff4a8, #c8f3ff, #e2ceff, #ffd8ef);
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px #eb87b2, 0 2px #9c5072;
+}
+
+.wildIcon42 {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  aspect-ratio: 1 / 1;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 38% 32%, #fff, #f7a8cd 38%, #b48cf1 72%, #6e75e9);
+  box-shadow: 0 2px #8d5b9c, 0 0 8px #ffe889;
+  font-size: clamp(20px, 4vh, 40px);
+  font-weight: 1000;
+  line-height: 1;
+  text-shadow: 0 2px 1px #865199;
+  animation: wildPulse42 1.8s ease-in-out infinite;
+}
+
+@keyframes wildPulse42 {
+  50% {
+    transform: rotate(8deg) scale(1.06);
+    filter: brightness(1.08);
+  }
+}
+
+.coinPop42 {
+  position: absolute;
+  z-index: 60;
+  color: #ffae00;
+  font-size: clamp(14px, 2.4vh, 22px);
+  font-weight: 1000;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 2px 0 #fff, 0 0 7px #fff, 0 3px 2px #86451466;
+  transform: translate(-50%, -50%);
+  animation: coinPop42 .95s ease-out forwards;
+}
+
+@keyframes coinPop42 {
+  0% { opacity: 0; transform: translate(-50%, -25%) scale(.55); }
+  22% { opacity: 1; transform: translate(-50%, -78%) scale(1.12); }
+  75% { opacity: 1; transform: translate(-50%, -135%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -175%) scale(.88); }
+}
+
+#timer.freeze42 {
+  box-shadow: inset 0 0 0 2px #a8e6ff, 0 0 10px #63caff;
+  background: linear-gradient(#f4fdff, #d8f4ff);
+}
+
+#timer.freeze42 #seconds {
+  color: #1577ad;
+}
+
+.boonLead42,
+.skillTip42 {
+  margin: 2px 0 11px;
+  color: #7c4a60;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.boonGrid42 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.boonCard42,
+.skillIngCard42 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 13px 8px 10px;
+  border: 2px solid #e2a0bd;
+  border-radius: 18px;
+  color: #6a3650;
+  background: linear-gradient(160deg, #fff, #fff1f7);
+  box-shadow: 0 4px 0 #ce86a5, inset 0 1px #fff;
+  text-align: center;
+}
+
+.boonCard42 i {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(#ffd76d, #ffa93f);
+  box-shadow: 0 2px #bd6b32;
+  font-size: 22px;
+  font-style: normal;
+}
+
+.boonCard42 b,
+.skillIngCard42 b {
+  font-size: 15px;
+}
+
+.boonCard42 small,
+.skillIngCard42 small {
+  color: #80536a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.boonCard42 em {
+  margin-top: auto;
+  color: #d0447d;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.skillIngGrid42 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.skillIngCard42 {
+  padding: 9px 5px 8px;
+  border-color: #e7b2cb;
+  border-radius: 15px;
+}
+
+.skillIngCard42 img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #81435a33);
+}
+
+.skillIngCard42 small {
+  color: #9c6680;
+}
+
+.skillIngCard42.needed {
+  border-color: #e75b91;
+  background: linear-gradient(#fff, #ffe0ed);
+  box-shadow: 0 4px 0 #ca5f8c, 0 0 8px #ffb0cf;
+}
+
+.skillIngCard42.needed small {
+  color: #c43c75;
+  font-weight: 900;
+}
+
+@media (min-width: 651px) {
+  #studio {
+    grid-template-rows: minmax(0, 36fr) minmax(0, 6fr) minmax(0, 39fr) minmax(0, 5fr) minmax(0, 4fr) minmax(0, 12fr);
+  }
+}
+
+@media (max-width: 650px) {
+  #studio {
+    grid-template-rows: minmax(0, 34fr) minmax(0, 6fr) minmax(0, 39fr) minmax(0, 5fr) minmax(0, 5fr) minmax(0, 11fr);
+  }
+
+  #rail {
+    gap: 1.2%;
+    padding-right: 1.5%;
+  }
+}
+
+@media (max-width: 470px) {
+  .combo42 {
+    gap: 1px;
+    padding: 0 3px;
+  }
+
+  .comboTag42 {
+    display: none;
+  }
+
+  .combo42 i {
+    font-size: 8px;
+  }
+
+  .skillEnergy42 {
+    padding: 0 5px;
+  }
+}
+
+@media (max-width: 520px) {
+  .boonGrid42 {
+    grid-template-columns: 1fr;
+  }
+
+  .boonCard42 {
+    flex-direction: row;
+    padding: 10px 9px;
+    text-align: left;
+  }
+
+  .boonCard42 i {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
+  }
+
+  .boonCard42 b {
+    flex: 0 0 auto;
+  }
+
+  .boonCard42 small {
+    flex: 1;
+  }
+
+  .boonCard42 em {
+    flex: 0 0 auto;
+    margin-top: 0;
+    white-space: nowrap;
+  }
+
+  .skillIngGrid42 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

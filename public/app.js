@@ -944,11 +944,44 @@ const Kitchen = (() => {
    }
    return {}
  }
- function begin(s,n){
+  const wild42=-1;
+  const funCoins=(s,r,amount)=>{
+   if(!Number.isFinite(amount)||amount<=0)return 0;
+   const n=Math.floor(amount);s.coins+=n;r.funCoins=(r.funCoins||0)+n;return n
+  };
+  function makeSet(r){
+   if(r.special||isMini(r))return null;
+   const ids=[...new Set(r.orders.filter(x=>x>=0))].sort((a,b)=>a-b);
+   if(ids.length<2)return null;
+   const family=x=>Math.floor(x/4);let a=ids[0],b=ids[ids.length-1];
+   if(family(a)===family(b)){const alt=ids.find(x=>family(x)!==family(a));if(alt!==undefined)b=alt}
+   if(a===b)return null;
+   return {ids:[a,b],next:0,done:false,failed:false,pay:12+Math.min(18,Math.floor(r.n/10)*2)}
+  }
+  function funOnDeliver(s,r,id){
+   const info={};
+   if(r.special||isMini(r))return info;
+   const oldEnergy=r.energy||0;
+   r.energy=Math.min(4,oldEnergy+1);
+   info.energy=r.energy;if(oldEnergy===3)info.energyFull=true;
+   const quick=r.comboAt!=null&&r.spent-r.comboAt<=7000;
+   r.combo=quick?(r.combo||0)+1:1;r.comboAt=r.spent;
+   let pay=0;
+   if(r.combo>=2){pay=Math.min(20,2*(r.combo-1));if(r.boonCombo)pay*=2;info.combo=r.combo;info.comboPay=pay}
+   const set=r.set;
+   if(set&&!set.done&&!set.failed){
+    if(set.next===0&&id===set.ids[0]){set.next=1;info.setStep=1}
+    else if(set.next===1&&id===set.ids[1]){set.done=true;pay+=set.pay;info.setDone=true;info.setPay=set.pay}
+    else if(set.next===0&&id===set.ids[1]){set.failed=true;info.setFailed=true}
+   }
+   if(pay){funCoins(s,r,pay);info.funPay=pay}
+   return info
+  }
+  function begin(s,n){
    forestSave(s);ensure(n);s.closed21=closedShift(s);
    const [title,dishes,t,mode]=menu[n];
    const board=Array(20).fill(null);
-   const r=s.round={n,board,orders:dishes.slice(),mode,clockVersion:8,left:t*1000,spent:0,started:false,merges:0,bites:0,status:'play',beats:[],pranked:false,extra:0};
+   const r=s.round={n,board,orders:dishes.slice(),mode,clockVersion:8,left:t*1000,spent:0,started:false,merges:0,bites:0,status:'play',beats:[],pranked:false,extra:0,energy:0,combo:0,comboAt:null,funCoins:0,freezeMs:0,activeSkill:'',skillPick:-1,coinMeter:0,boons:[],boonOffer:null,boonChosen:false,timeBonus42:0};
    if(n===0) r.board=[0,0,4,12,8,1,null,5,G,null,12,8,null,0,4,null,13,4,null,8];
    else{
     const pantry=prepare(n,dishes);
@@ -960,6 +993,7 @@ const Kitchen = (() => {
    }
    if(replayAt(s,n))r.replay=true;
    else installShift(s,r);
+   r.set=makeSet(r);
    startProof36(r);
    return r;
  }
@@ -983,6 +1017,10 @@ const Kitchen = (() => {
  };
  function step(r,ms){
    if(!r.started||r.status!=='play'||r.interruption||ms<=0)return;
+   if(r.freezeMs>0){
+    const frozen=Math.min(r.freezeMs,ms);r.freezeMs-=frozen;ms-=frozen;
+    if(ms<=0)return
+   }
    r.spent+=ms;r.left=Math.max(0,r.left-ms);
    if(!r.left)r.status='lost';
  }
@@ -1076,6 +1114,14 @@ const Kitchen = (() => {
    if(r.special?.trio&&(x===G||y===G))return {kind:'no',at:a,msg:'直接点一下，抓住方块！'};
    if(wet(r,b))return {kind:'no',at:b,msg:'在积水上下左右合成就能擦干'};
    if((iced(r,a)||iced(r,b))&&x!==y)return {kind:'no',at:b,msg:'用一份相同的食材来解冻'};
+   if((x===wild42||y===wild42)&&x!==null&&y!==null){
+    if(x===G||y===G)return {kind:'no',at:b,msg:'万能食材不能和方块碰撞'};
+    if(x===wild42&&y===wild42)return {kind:'no',at:b,msg:'两颗万能食材不能互相合成'};
+    const other=x===wild42?y:x,p=x===wild42?b:a,w=x===wild42?a:b;
+    if(other%4===3)return {kind:'no',at:p,msg:'已经是最高级啦'};
+    r.started=true;r.board[w]=null;r.board[p]=other+1;++r.merges;
+    return {kind:'merge',at:p,wild:true,msg:'万能食材让'+menuAt(r.n).food[other]+'升了一级！'}
+   }
    r.started=true;
    if(r.special?.kind==='ghost'&&x===G&&y===G){
      r.board[a]=r.board[b]=null;r.pranked=!r.board.includes(G);
@@ -1088,8 +1134,9 @@ const Kitchen = (() => {
        r.board[p]=null;r.pranked=!r.board.includes(G);
        return {kind:'bite',at:p,fx:[p],msg:'方块叼走了'+menuAt(r.n).food[x===G?y:x]+'，可以补货'}
      }
-     if(r.bites===3){r.board[p]=null;r.pranked=true}
-     return {kind:'bite',at:p,msg:r.bites===3?'第三口，方块撑得飘走了！':'方块偷吃了'+menuAt(r.n).food[x===G?y:x]+'，取食材能补回'};
+      const biteLimit=r.boonShield?5:3;
+      if(r.bites===biteLimit){r.board[p]=null;r.pranked=true}
+      return {kind:'bite',at:p,msg:r.bites===biteLimit?'方块撑得飘走了！':'方块偷吃了'+menuAt(r.n).food[x===G?y:x]+'，取食材能补回'};
    }
    if(x!==y){
      [r.board[a],r.board[b]]=[y,x];
@@ -1103,7 +1150,7 @@ const Kitchen = (() => {
    if(g>=0&&!r.pranked){
      if(r.mode==='gift'&&r.merges===1)msg='方块带了礼物，点它收下！';
      if(r.mode==='sneeze'&&r.merges===2){
-       let spots=shuffle(flatten(r.board,(v,i)=>i!==b&&i!==g&&guestFor(r,v)<0?[i]:[])).slice(0,8);
+        let spots=shuffle(flatten(r.board,(v,i)=>i!==b&&i!==g&&guestFor(r,v)<0?[i]:[])).slice(0,r.boonShield?4:8);
        if(spots.length>1){
          touched36(r,spots);(r.k46||(r.k46={})).sneeze=spots;
          let last=r.board[spots[spots.length-1]];
@@ -1113,8 +1160,8 @@ const Kitchen = (() => {
        r.pranked=true;msg='阿嚏！食材换位置了';
      }
      if(r.mode==='judge'){
-       r.beats=r.beats.filter(m=>r.spent-m<=8000);r.beats.push(r.spent);
-       if(r.beats.length>=3){r.board[g]=null;r.pranked=true;msg='监工溜了，空出一格！'}
+        r.beats=r.beats.filter(m=>r.spent-m<=8000);r.beats.push(r.spent);
+        if(r.beats.length>=(r.boonShield?5:3)){r.board[g]=null;r.pranked=true;msg='监工溜了，空出一格！'}
      }
    }
    return {kind:'merge',at:b,msg};
@@ -1172,6 +1219,7 @@ const Kitchen = (() => {
    if(r.status!=='play'||r.result||r.orders[i]!==id||r.board[p]!==id)return;
    noteDish36(r,n,id,p);
    r.board[p]=null;r.orders[i]=-1;r.started=true;
+    const fun=funOnDeliver(s,r,id);
    const f=r.special;
    if(f?.served!=null){
      const j=++f.served;
@@ -1181,7 +1229,7 @@ const Kitchen = (() => {
      const perfect=canPerfect(r);
      finish24(s,perfect,perfect?100:75,Math.min(20,Math.round(20*r.left/(1000*menu[r.n][2]))))
    }
-   return {id,p,n};
+    return {id,p,n,...fun};
  }
  function finish24(s,perfect,basePay,bonus,eventPay=0,label=''){
      const r=s.round,prev=s.best[r.n]||0;
@@ -1195,9 +1243,10 @@ const Kitchen = (() => {
      const paid=!repeat&&r.guardOutcome==='hit'?guardCoins:0;
      const regular=basePay+bonus+(repeat?0:r.extra+eventPay);
      const double=firstFeast?regular+paid:0;
-     const earned=Math.min(r.special?300:Infinity,regular+double+paid);
-     const payout=earned-paid;
-     r.result={diamonds:!repeat&&isGem(r.n)?gemPrize:0,invite:!repeat&&isFair(r.n),perfect,basePay,bonus,paid,double,repeat,earned,eventPay:Math.min(300,eventPay),label};
+     const fun=r.funCoins||0;
+     const earned=Math.min(r.special?300:Infinity,regular+double+paid)+fun;
+     const payout=earned-paid-fun;
+     r.result={diamonds:!repeat&&isGem(r.n)?gemPrize:0,invite:!repeat&&isFair(r.n),perfect,basePay,bonus,paid,double,repeat,earned,eventPay:Math.min(300,eventPay),label,funCoins:fun};
      if(!repeat&&(r.n+1===medalsAfter||r.n+1===homeAfter))r.result.guide=r.n+1;
      r.status='won';s.clears++;if(perfect)s.perfects++;
      s.coins+=payout+(r.tipDue18?paid:0);delete r.tipDue18;s.best[r.n]=Math.max(prev,perfect?2:1);
@@ -1426,7 +1475,7 @@ const Kitchen = (() => {
    if(j>=0&&j!==i)return {kind:'move',to:j};
    return {kind:onGuest?'wrong':'cancel'};
  }
- return {unpack37,bakes37,drawAll37,ready36,treasurePay28,refundCoins,copiesEver,eventStep,isMini,miniAct,eventSeconds,canCash24,cash24,catch24,cakeFrame,cakeGoal,closedShift,mergeClosed,replayAt,shiftTypes,isShift,shiftAt,iced,wet,room,plateIndex,menuAt,foodKey,menuSpan,pranksAt,homeAfter,medalsAfter,normalizeGift,giftDigest,redeem,pickTier,catalog,decorPools,furnishings,drawDecor,applyDecor,available,depth31,manual31,stack31,insert31,reorder31,furnitureWidth,furnitureSize,decorScale,boundFurniture,bgmList,isGuofeng,judges,tryServe,resolveGuard,guardCoins,gemPrize,roundSeconds,perfectBy,canVisit,canSeeMedals,buildCosts,buildMinutes,isGem,isFair,forestSave,settleLots,construct,fairWidth,fairHeight,fairTime,cluster,bestCluster,openFair,tapFair,advanceFair,fairValue,equipBest,theme,rarity,id,owner,slot,feature,banquet,isParty,target,ensure,unlocked,migrate,entryAllowed,defaultPlan,evaluate,choose,matchAll,enter,G,gesture,names,looks,bios,menu,food,themes,pranks,all,DEAL,fresh,begin,step,count,order,guestFor,wants,base,deficit,canPerfect,stock,trick,move,serve,owns,wear,ranks,weights,pools,tier,frames,marks,grade,frame,roll,daily};
+ return {unpack37,bakes37,drawAll37,ready36,treasurePay28,refundCoins,copiesEver,eventStep,isMini,miniAct,eventSeconds,canCash24,cash24,catch24,cakeFrame,cakeGoal,closedShift,mergeClosed,replayAt,shiftTypes,isShift,shiftAt,iced,wet,room,plateIndex,menuAt,foodKey,menuSpan,pranksAt,homeAfter,medalsAfter,normalizeGift,giftDigest,redeem,pickTier,catalog,decorPools,furnishings,drawDecor,applyDecor,available,depth31,manual31,stack31,insert31,reorder31,furnitureWidth,furnitureSize,decorScale,boundFurniture,bgmList,isGuofeng,judges,tryServe,resolveGuard,guardCoins,gemPrize,roundSeconds,perfectBy,canVisit,canSeeMedals,buildCosts,buildMinutes,isGem,isFair,forestSave,settleLots,construct,fairWidth,fairHeight,fairTime,cluster,bestCluster,openFair,tapFair,advanceFair,fairValue,equipBest,theme,rarity,id,owner,slot,feature,banquet,isParty,target,ensure,unlocked,migrate,entryAllowed,defaultPlan,evaluate,choose,matchAll,enter,G,gesture,names,looks,bios,menu,food,themes,pranks,all,DEAL,fresh,begin,step,count,order,guestFor,wants,base,deficit,canPerfect,stock,trick,move,serve,owns,wear,ranks,weights,pools,tier,frames,marks,grade,frame,roll,daily,funCoins};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Kitchen;
 
@@ -2390,6 +2439,14 @@ const image=(k,alt='',cl='')=>'<img alt="'+alt+'" class="'+cl+'" src="'+asset(k)
 const ic=(i,c='')=>image('i'+i,'',c), dish=(i,c='',n=r.n)=>image(K.foodKey(n,i),K.menuAt(n).food[i],c);
 const guest=(n,x=s.wear[n],c='')=>image('p'+n+'-'+x,names[n]+' · '+looks[n][x],c);
 const coins=amount=>'<span class="coin">'+ic(5)+amount+'</span>';
+const wild42=-1;
+const boonDefs42={
+ triple:{icon:'✦',name:'三连补给',rule:'每合成 3 次，额外生成 1 份当前订单需要的食材。'},
+ time:{icon:'⏱',name:'从容营业',rule:'本关订单时间延长 5 秒。'},
+ shield:{icon:'🛡',name:'甜心守护',rule:'方块偷吃需要多咬两口，喷嚏与监工干扰范围减半。'},
+ combo:{icon:'♥',name:'连锁加倍',rule:'7 秒内连续上菜的连击金币奖励翻倍。'},
+ coin:{icon:'●',name:'金币雨',rule:'途中爆金币概率翻倍，每次额外多得 5 金币。'}
+};
 const tickIcon='<svg class="check" viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" d="m3 10 5 5 9-10"/></svg>';
 const blossom='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 9C12-5 1 8 10 20c-16 4-8 20 6 15 2 17 19 13 16-1 16 7 21-12 6-14C48 7 33-4 24 9Z"/><circle fill="#f9d593" cx="24" cy="23" r="5"/></svg>';
 // Some phone web views predate native dialogs and dynamic viewport units.
@@ -2453,7 +2510,7 @@ function createVault19(key,K){
    const r=a.round,h=a.home,d=K.furnishings(a);
    check([a.coins,a.diamonds,a.clears,a.perfects,a.total].every(n=>number(n)));
    check(number(r.n,99999)&&['won','play','lost'].includes(r.status)&&Array.isArray(r.orders)&&r.orders.length>=1&&r.orders.length<=30&&r.orders.every(x=>x===-1||number(x,15)));
-   check(r.board.every(v=>v===null||number(v,K.G))&&Number.isFinite(r.left)&&Number.isFinite(r.spent));
+    check(r.board.every(v=>v===null||v===-1||number(v,K.G))&&Number.isFinite(r.left)&&Number.isFinite(r.spent));
    check((r.status!=='won'||object(r.result))&&(!r.special||K.shiftTypes.includes(r.special.kind)));
    check(Array.isArray(a.album)&&Array.isArray(a.recent)&&object(a.pieces)&&object(a.parties)&&object(a.plans));
    check(Object.values(a.pieces).every(v=>number(v))&&a.owned.every(k=>K.all.includes(k)));
@@ -3770,6 +3827,12 @@ function fly(id,i,n){
 $('light').innerHTML=Array.from({length:7},(_,i)=>'<i style="top:'+((i*43)%36+3)+'%;left:'+(i*53%99)+'%;animation-delay:-'+i*.52+'s"></i>').join('');
 parties.innerHTML=names.slice(0,3).map((n,i)=>'<button class="customer" data-guest="'+i+'"><span class="wish"></span><img class="avatar" alt=""><span class="tag">'+n+'</span></button>').join('');
 grid.innerHTML=Array.from({length:20},(_,i)=>'<button class="cell" data-index="'+i+'"></button>').join('');
+const skills42=document.createElement('section');
+skills42.id='skills42';skills42.className='skills42';skills42.setAttribute('aria-label','甜心主动技能');
+grid.after(skills42);
+const combo42=document.createElement('button');
+combo42.id='combo42';combo42.type='button';combo42.className='combo42';
+$('rail').append(combo42);
 // The illustrated card pauses the clock. The short label stays in the logo slot.
 const shifts={
  treasure:{name:'美琪的藏宝时间',say:'美琪「这个我有了。可是它有点不一样！」',rule:'瓶盖 5 分，贝壳 10 分，金橡果 30 分，方块扣 10 分。30 秒内攒够 100 分可收工，220 分完美。积分换金币，最多 260 枚。每波 0.8 秒内点齐两件算双收，双收 23 波且没点过方块得 300 枚。',tip:'点宝物，别点方块！',color:'#226c54',tint:'#d7f4cb',tune:[523,659,988,1175]},
@@ -4143,14 +4206,14 @@ function paintBoard(){
  const wishes=K.wants(r),sel=r.board[selected],teaching=r.n===0&&!r.merges&&r.board[0]===0&&r.board[1]===0&&selected<0;
  r.board.forEach((v,i)=>{
    const tile=tiles45[i],node=tile.node,ghost=v===G,fake=ghost&&r.mode==='bun',treat=ghost&&r.mode==='gift'&&r.merges;
-   const ice=K.iced(r,i),wet=K.wet(r,i);
-   const ok=!ice&&wishes.includes(v);let cl='cell'+(wet?' wet16':ice?' ice16':v===null?' empty':fake?' bait':ok?' serve':'');
-   let label=wet?'积水，在上下左右合成清除':ice?'冰封的'+food[v]+'，用相同食材解冻':v===null?'空位':ghost&&r.special?'方块，碰另一只就会一起飘走':ghost?(fake?'眨眼的'+food[4]:treat?'方块送的礼物':'方块 · '+pranks[r.mode][0]):food[v]+(ok?'，可上菜':'');
+   const wild=v===wild42,ice=K.iced(r,i),wet=K.wet(r,i);
+   const ok=!ice&&!wild&&wishes.includes(v);let cl='cell'+(wet?' wet16':ice?' ice16':wild?' wildCell42':v===null?' empty':fake?' bait':ok?' serve':'');
+   let label=wet?'积水，在上下左右合成清除':ice?'冰封的'+food[v]+'，用相同食材解冻':wild?'万能食材，和任意未满级食材合成升一级':v===null?'空位':ghost&&r.special?'方块，碰另一只就会一起飘走':ghost?(fake?'眨眼的'+food[4]:treat?'方块送的礼物':'方块 · '+pranks[r.mode][0]):food[v]+(ok?'，可上菜':'');
    const actor=ghost&&r.special?.trio?.find(t=>t.i===i&&!t.done);
    if(actor){label=['红方块 · 偷吃','蓝方块 · 换位','黄方块 · 伪装'][actor.c]+(actor.hidden?'藏好了':'');cl+=' actor24 a24'+actor.c}
    if(r.special?.warn===i)cl+=' warn24';
    if(i===selected)cl+=' chosen';
-   else if(v!==null&&sel===v&&(v!==G&&v%4<3||v===G&&r.special))cl+=' match';
+   else if(v!==null&&v!==wild42&&sel===v&&(v!==G&&v%4<3||v===G&&r.special))cl+=' match';
    else if(teaching&&i<2)cl+=' teach';
    const grade=ghost&&!fake?K.frame(s,K.id(3,s.wear[3])):0;
    if(grade!==tile.grade){grade43(node,grade);tile.grade=grade}
@@ -4160,8 +4223,8 @@ function paintBoard(){
    const tag=label+(ghost?'|'+s.wear[3]+'|'+(actor?.disguise??''):'');
    if(tile.token!==tag||tile.food!==food||tile.value!==v){
     label43(node,label);tile.token=tag;tile.food=food;tile.value=v;
-    if(!ghost&&!wet&&!ice)plate45(tile,v,ok);
-    else node.innerHTML=actor?(actor.hidden?dish(actor.disguise):guest(3,s.wear[3],'ghost'))+'<b class="tag24">'+(actor.hidden?'？':['偷吃','换位','伪装'][actor.c])+'</b>':wet?puddle16:ice?dish(v)+frost16:fake?dish(4):guest(3,s.wear[3],'ghost')+(treat?ic(2,'treat'):'')
+    if(!ghost&&!wet&&!ice&&!wild)plate45(tile,v,ok);
+    else node.innerHTML=actor?(actor.hidden?dish(actor.disguise):guest(3,s.wear[3],'ghost'))+'<b class="tag24">'+(actor.hidden?'？':['偷吃','换位','伪装'][actor.c])+'</b>':wet?puddle16:ice?dish(v)+frost16:wild?'<span class="wildIcon42">✦</span>':fake?dish(4):guest(3,s.wear[3],'ghost')+(treat?ic(2,'treat'):'')
    }
    if(drag?.pic){if(drag.node===node)cl+=' dragging';else if(drag.over===node)cl+=' drop'}
    if(node.className!==cl)node.className=cl;
@@ -4173,20 +4236,118 @@ const meter45=el($('bar'),'i'),secondary45=$('seconds'),timer45=$('timer');
 let drawnAt45=-Infinity,lastRound45;
 function clock(){
  const sec=Math.ceil(r.left/1000),low=K.isMini(r)||r.special?.served!=null?r.left<=5000:!K.canPerfect(r);
+  const freezing=(r.freezeMs||0)>0;
  // Physics keeps exact elapsed time. Let CSS interpolate the timer between ticks.
- if(r===lastRound45&&Math.abs(r.left-drawnAt45)<90&&r.left>0&&sec===Math.ceil(drawnAt45/1000)&&timer45.classList.contains('low')===low)return;
+  if(r===lastRound45&&Math.abs(r.left-drawnAt45)<90&&r.left>0&&sec===Math.ceil(drawnAt45/1000)&&timer45.classList.contains('low')===low&&timer45.classList.contains('freeze42')===freezing)return;
  drawnAt45=r.left;lastRound45=r;
- text43(secondary45,sec+'s');
- timer45.classList.toggle('low',low);meter45.style.transform='scaleX('+Math.min(1,r.left/(K.eventSeconds(r)*1000))+')';
+  text43(secondary45,(freezing?'❄':'')+sec+'s');
+  timer45.classList.toggle('low',low);timer45.classList.toggle('freeze42',freezing);
+  meter45.style.transform='scaleX('+Math.min(1,r.left/(K.eventSeconds(r)*1000+(r.timeBonus42||0)))+')';
 }
 let lastHint43;
 function hint43(html){if(lastHint43!==html){$('hint').innerHTML=html;lastHint43=html}}
+function rosterLineup42(){
+ try{
+  const live=window.ShugoRoster?.getState?.(),ids=live?.equipped||['ran','miki','su','dia'];
+  return ids.map((id,n)=>({id,name:window.ShugoRoster?.byId?.[id]?.name||names[n]||['小兰','美琪','丝丝','方块'][n],src:'./assets/characters/'+id+'.png'}))
+ }catch{return ['ran','miki','su','dia'].map((id,n)=>({id,name:['小兰','美琪','丝丝','方块'][n],src:'./assets/characters/'+id+'.png'}))}
+}
+function paintSkills42(){
+ const energy=Math.max(0,Math.min(4,r.energy||0)),usable=r.status==='play'&&!r.special&&!K.isMini(r);
+ const labels=['换位','生成',r.board.includes(G)?'清方块':'冻结','万能'];
+ const rules=['小兰的交换：依次点两颗食材交换位置。','美琪的灵感：选择一种基础食材放进空位。','丝丝的时间：有方块就吹走一只，否则冻结计时 5 秒。','方块的万能食材：和任意未满级食材合成，直接升一级。'];
+ skills42.innerHTML='<span class="skillEnergy42" title="完成订单积攒甜心能量">⚡<b>'+energy+'</b>/4</span>'+rosterLineup42().map((who,n)=>{
+  const active=n===0&&r.activeSkill==='swap';
+  return '<button type="button" class="skill42'+(energy&&usable?' ready':'')+(active?' active':'')+'" data-skill="'+n+'"'+(!usable||!energy?' disabled':'')+' aria-label="'+who.name+'，'+rules[n]+'" title="'+rules[n]+'"><img src="'+who.src+'" alt=""><span><b>'+who.name+'</b><small>'+labels[n]+'</small></span></button>'
+ }).join('');
+}
+function paintCombo42(){
+ const set=r.set,show=!!set&&!r.special&&!K.isMini(r);
+ combo42.hidden=!show;
+ if(!show)return;
+ const [a,b]=set.ids,state=set.done?'done':set.failed?'failed':set.next?'half':'';
+ const extra=r.combo>=2?'<em>连×'+r.combo+'</em>':'';
+ combo42.className='combo42 '+state;
+ combo42.innerHTML='<span class="comboTag42">套餐</span><img src="'+asset(K.foodKey(r.n,a))+'" alt="'+food[a]+'"><i>→</i><img src="'+asset(K.foodKey(r.n,b))+'" alt="'+food[b]+'"><b>'+(set.done?'完成':set.failed?'断连':set.next?'1/2':'0/2')+'</b>'+extra;
+ combo42.setAttribute('aria-label','甜心套餐：'+food[a]+'然后'+food[b]+'，'+(set.done?'已完成':set.failed?'顺序断连':set.next?'已完成第一道':'尚未开始')+'；当前连击 '+r.combo+'，点击查看规则');
+}
+function coinFx42(amount,node){
+ if(!node||!amount)return;
+ const box=node.getBoundingClientRect(),pop=document.createElement('span');
+ pop.className='coinPop42';pop.textContent='+'+amount+' 金币';
+ pop.style.left=(box.left+box.width*.5)+'px';pop.style.top=(box.top+box.height*.35)+'px';
+ $('fx').appendChild(pop);setTimeout(()=>pop.remove(),950)
+}
+function needsBoon42(rr=r){
+ return !!rr&&rr.status==='play'&&!rr.started&&!rr.special&&!K.isMini(rr)&&(rr.n+1)%3===0&&!rr.boonChosen
+}
+function boonOptions42(){
+ if(Array.isArray(r.boonOffer)&&r.boonOffer.length===3&&r.boonOffer.every(k=>boonDefs42[k]))return r.boonOffer;
+ const pool=Object.keys(boonDefs42);
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ r.boonOffer=pool.slice(0,3);return r.boonOffer
+}
+function boonChoice42(){
+ if(!needsBoon42()||dial.open)return;
+ const cards=boonOptions42().map((id,index)=>{const d=boonDefs42[id];return '<button type="button" class="boonCard42" data-act="boon.'+index+'"><i>'+d.icon+'</i><b>'+d.name+'</b><small>'+d.rule+'</small><em>选择这项祝福 ›</em></button>'}).join('');
+ panel('boon42','第 '+(r.n+1)+' 关 · 甜心祝福三选一','<p class="boonLead42">选一项只在本次营业生效的祝福，同一关可以玩出不同流派。</p><div class="boonGrid42">'+cards+'</div>','',true)
+}
+function chooseBoon42(id){
+ if(modal!=='boon42'||!needsBoon42()||!boonOptions42().includes(id))return;
+ r.boonChosen=true;r.boons=[id];
+ if(id==='time'){r.left+=5000;r.timeBonus42=5000}
+ else if(id==='shield')r.boonShield=true;
+ else if(id==='combo')r.boonCombo=true;
+ else if(id==='triple'){r.boonTriple=true;r.boonMergeCount=0}
+ else if(id==='coin')r.boonCoin=true;
+ closePanel();render();save();play([523,784,1046,1319],.08);banner('祝福生效 · '+boonDefs42[id].name,2200)
+}
+function activateSkill42(slot){
+ if(!canAct())return;
+ if(r.special||K.isMini(r)){banner('特殊营业中不能使用甜心技能');play([330,262]);return}
+ if(r.activeSkill==='swap'){
+  if(slot===0){r.activeSkill='';r.skillPick=-1;selected=-1;resetBanner();paintMove45();save();banner('已取消小兰的交换',1200);return}
+  r.activeSkill='';r.skillPick=-1;selected=-1
+ }
+ if((r.energy||0)<1){banner('先完成订单，积攒甜心能量吧');play([330,262]);return}
+ if(slot===0){r.activeSkill='swap';r.skillPick=-1;selected=-1;resetBanner();paintMove45();save();banner('小兰的交换：先点第一颗食材，再点第二颗',2600);tapTone47([523,659]);return}
+ if(slot===1)return openIngredient42();
+ if(slot===2)return castSu42();
+ if(slot===3)return castDia42()
+}
+function openIngredient42(){
+ resetBanner();const needed=new Set(K.wants(r).map(K.base));
+ const cards=[0,4,8,12].map(id=>'<button type="button" class="skillIngCard42'+(needed.has(id)?' needed':'')+'" data-act="skillIng.'+id+'">'+dish(id)+'<b>'+food[id]+'</b><small>'+(needed.has(id)?'订单需要':'基础食材')+'</small></button>').join('');
+ panel('skill42','美琪 · 灵感食材','<p class="skillTip42">选择一种基础食材，美琪会立刻把它放进一个空位，消耗 1 点甜心能量。</p><div class="skillIngGrid42">'+cards+'</div>',row(button('先不用','exit','soft')))
+}
+function chooseIngredient42(id){
+ if(modal!=='skill42')return;
+ id=Number(id);
+ if(r.status!=='play'||r.special||K.isMini(r)||(r.energy||0)<1){closePanel();return}
+ if(![0,4,8,12].includes(id))return;
+ const p=r.board.findIndex((v,i)=>v===null&&!K.wet(r,i)&&!K.iced(r,i));
+ if(p<0){closePanel();banner('案板没有空位啦，先合成或撤下一颗食材');return}
+ closePanel();r.energy--;r.board[p]=id;r.started=true;selected=p;resetBanner();paintMove45();save();
+ pop(el(cell(p),'img'));burst(cell(p));play([659,880,1046],.065);banner('美琪做出了'+food[id]+'！',1600)
+}
+function castSu42(){
+ const g=r.board.indexOf(G);
+ if(g>=0){r.board[g]=null;r.energy--;selected=-1;resetBanner();paintMove45();save();burst(cell(g));play([784,1046],.07);banner('丝丝把捣乱的方块吹走啦！',1700);return}
+ r.freezeMs=Math.max(0,Number(r.freezeMs)||0)+5000;r.energy--;selected=-1;resetBanner();render();save();play([988,1175,1319],.07);banner('丝丝冻结了时间 5 秒！',1800)
+}
+function castDia42(){
+ const p=r.board.findIndex((v,i)=>v===null&&!K.wet(r,i));
+ if(p<0){banner('案板没有空位放下万能食材');return}
+ r.board[p]=wild42;r.energy--;selected=p;resetBanner();render();save();burst(cell(p));play([659,988,1319],.07);banner('方块做出了万能食材！和任意食材合成可升一级',2300)
+}
 function hint(){
  if(K.isMini(r)){hint43(tips24());return}
  let v=r.board[selected],txt='',d=K.wants(r).find(id=>K.plateIndex(r,id)>=0),q=K.wants(r).some(id=>K.deficit(r,id)>0);
  $('supply').classList.toggle('needed',q&&d===undefined);
  if(r.status!=='play')txt='<button class="mini good" data-h="end">查看本关结果</button>';
  else if(notice)txt=notice;
+  else if(r.activeSkill==='swap')txt=r.skillPick>=0?'<strong>小兰的交换</strong>　再点一颗食材完成交换':'<strong>小兰的交换</strong>　先点一颗非方块食材';
+  else if(v===wild42)txt='<span class="wildIcon42">✦</span><strong>万能食材</strong>　和任意未满级食材合成，直接升一级';
  else if(K.iced(r,selected))txt=dish(v)+'<strong>冰封中</strong>　用相同食材合成解冻';
  else if(v===G&&r.special)txt=r.board.filter(x=>x===G).length>1?'碰另一只方块，击掌飘走！':'只剩一只啦，避开它就好';
  else if(v===G)txt='方块会偷吃！拖到空位就安全了';
@@ -4215,7 +4376,7 @@ function wallet(){
 }
 let mapLevel43=-1;
 function render(){
- shiftBrand();signal();wallet();update24();if(!K.isMini(r)){paintGuests();paintBoard()}clock();hint();
+  shiftBrand();signal();wallet();update24();if(!K.isMini(r)){paintGuests();paintBoard()}clock();hint();paintSkills42();paintCombo42();
  if(mapLevel43!==r.n){
    mapLevel43=r.n;$('level').classList.toggle('diamondDay',K.isGem(r.n));
    $('map').innerHTML=(K.isGem(r.n)?crystal:'')+'第 '+(r.n+1)+' 关'
@@ -4226,7 +4387,7 @@ function paintMove45(){
  // A normal board action can't change currency, unlocks or the round title.
  // The achievement tracker calls signal() when a medal actually changes.
  if(r.special||r.status!=='play')return render();
- paintGuests();paintBoard();hint()
+  paintGuests();paintBoard();hint();paintSkills42();paintCombo42()
 }
 function tick(input45=false){
  const now=performance.now(),ms=now-time;time=now;
@@ -4265,6 +4426,7 @@ setInterval(rewardTime,1000);
 function start(n){
  if(!K.unlocked(s,n))return; K.ensure(n);
  track('new',{abandon:r.status==='play'&&r.started});selected=-1;resetBanner();stopDrag();finishLock=false;closePanel();r=K.begin(s,n);syncMenu();time=performance.now();render();save();play([392,523,659]);
+ if(needsBoon42())return boonChoice42();
  if(r.replay)toast('普通重玩 · 仅得过关和速度金币',1800);
  else if(r.special)shiftIntro();
  else if(n>0&&n%100===0)toast('换菜单啦 · '+K.menuAt(n).title,1600);
@@ -4294,10 +4456,19 @@ function recordServing({id,n,p,tip},air,first,button46=false,back46=false){
  track('serve',{id,n,p,air,first,button46,back46,guarded:!!tip,cols:boardGeometry45()?.cols||4});if(r.status==='won')queueBoard();
  selected=-1;resetBanner();save();serveVoice.sound(n)
 }
-function showServing({id,p,n,tip}){
+function showServing({id,p,n,tip,combo,comboPay,setStep,setDone,setPay,setFailed,energyFull}){
  if(!lowMotion)fly(id,p,n);
  render();play([659,784,988]);
- if(tip&&r.status==='play')banner('护住啦！通关再加 '+tip+' 金币',1400);
+ if(r.status==='play'){
+  const notes=[];
+  if(setDone)notes.push('套餐完成 +'+setPay+' 金币');
+  else if(setStep)notes.push('套餐第一道完成');
+  else if(setFailed)notes.push('套餐顺序断连');
+  if(combo>=2&&comboPay)notes.push('连击×'+combo+' +'+comboPay+' 金币');
+  if(tip)notes.push('护住啦 +'+tip+' 金币');
+  if(energyFull)notes.push('甜心能量已满');
+  if(notes.length)banner(notes.join(' · '),1700);
+ }
  if(r.special?.served!=null&&r.status==='play'){
    const f=r.special;
    if(f.served===10)banner('接下来每份 +10，24 份拿满奖！',950)
@@ -4407,28 +4578,65 @@ function combine(a,b,drag46=false){
  const food=r.board[a]===G?r.board[b]:r.board[a],ready=K.guestFor(r,food)>=0,prev=r.pranked;
  const cols=boardGeometry45()?.cols||4;
  const ans=K.move(r,a,b,cols);
+ let extra42=0,bonusMsg='',generated=-1;
+ if(ans?.kind==='merge'&&!r.special&&!K.isMini(r)){
+  const at=ans.at??b;
+  if(r.boonTriple){
+   r.boonMergeCount=(r.boonMergeCount||0)+1;
+   if(r.boonMergeCount>=3){
+    r.boonMergeCount=0;
+    const free=r.board.findIndex((v,i)=>v===null&&!K.wet(r,i));
+    if(free>=0){
+     const wants=K.wants(r).sort((x,y)=>K.deficit(r,y)-K.deficit(r,x));
+     const id=K.base(wants[0]??pick([0,4,8,12]));
+     r.board[free]=id;generated=free;bonusMsg='三连补给生成'+food[id]
+    }
+   }
+  }
+  r.coinMeter=(r.coinMeter||0)+1;
+  if(r.coinMeter>=4||Math.random()<(r.boonCoin?.36:.18)){
+   extra42=3+Math.min(9,Math.floor(r.n/10))+(r.boonCoin?5:0);
+   K.funCoins(s,r,extra42);r.coinMeter=0
+  }
+ }
  if(ans?.kind==='bite')track('bite',{food,ready,j:a,b,cols});
  else if(ans?.kind==='merge')track('merge',{trigger:!prev&&r.pranked,j:a,b,cols,drag:drag46,lucky:ans.lucky});
  else if(ans?.kind==='move')track('move46',{j:a,b,cols});
  selected=-1;resetBanner();paintMove45();save();if(!ans)return;
- if(ans.msg)banner(ans.msg,r.special?1450:2350);
+ const at=ans.at??b;
+ if(extra42){wallet();coinFx42(extra42,cell(at))}
+ if(generated>=0){pop(el(cell(generated),'img'));burst(cell(generated))}
+ const messages=[ans.msg,bonusMsg,extra42?'金币雨 +'+extra42+' 金币':''].filter(Boolean);
+ if(messages.length)banner(messages.join(' · '),r.special?1450:2350);
  shiftEffect(ans);
  if(ans.kind==='boo'){play([784,440,659,330],.08);return}
- if(ans.kind==='merge'&&ans.fx){burst(cell(b));pop(el(cell(b),'img'));mergeTone47(shifts[r.special.kind].tune,.064);return}
- if(ans.kind==='merge'){burst(cell(b));pop(el(cell(b),'img'));mergeTone47(K.guestFor(r,r.board[b])>=0?[523,659,784,1046]:[520,660],.063)}
+ if(ans.kind==='merge'&&ans.fx){burst(cell(at));pop(el(cell(at),'img'));mergeTone47(shifts[r.special.kind].tune,.064);return}
+ if(ans.kind==='merge'){burst(cell(at));pop(el(cell(at),'img'));mergeTone47(K.guestFor(r,r.board[at])>=0?[523,659,784,1046]:[520,660],.063)}
  else if(ans.kind==='bite'){pop(cell(ans.at));play([784,523,247])}
  else tapTone47([392])
 }
 function tap(i){
  if(!canAct())return;
  const v=r.board[i],a=selected;resetBanner();
+ if(r.activeSkill==='swap'){
+  if(K.wet(r,i)||K.iced(r,i)||v===G){banner('交换技能只能选择普通食材或万能食材');return}
+  if(r.skillPick<0||r.skillPick==null){
+   if(v===null){banner('先点一颗非空食材');return}
+   r.skillPick=i;selected=i;tapTone47([494]);paintBoard();hint();return
+  }
+  if(r.skillPick===i){r.skillPick=-1;selected=-1;paintBoard();hint();tapTone47([392]);return}
+  if(v===null){banner('再点另一颗非空食材完成交换');return}
+  const first=r.skillPick;[r.board[first],r.board[i]]=[r.board[i],r.board[first]];
+  r.activeSkill='';r.skillPick=-1;r.energy=Math.max(0,(r.energy||0)-1);selected=-1;
+  paintMove45();save();burst(cell(i));play([659,880,1046],.065);banner('小兰交换了两颗食材！',1500);return
+ }
  if(v===G&&r.special?.trio){
    const text=K.catch24(r,i);if(!text)return;track('caught46',{p:i});
    selected=-1;render();save();burst(cell(i));play([659,988,1319]);banner(text,1400);return
  }
  if(K.wet(r,i)){banner('在积水上下左右合成就能擦干');return}
  if(a===i){selected=-1}
- else if(a>=0&&(v===null||v===r.board[a]||v===G||r.board[a]===G))return combine(a,i);
+ else if(a>=0&&(v===null||v===r.board[a]||v===G||r.board[a]===G||v===wild42||r.board[a]===wild42))return combine(a,i);
  else if(v===G){
     let info=K.trick(r,i);
     if(info){track('trick',{p:i,cols:boardGeometry45()?.cols||4});selected=-1;burst(cell(i));play([659,830,988]);save();banner(info)}
@@ -4502,6 +4710,7 @@ grid.addEventListener('pointermove',e=>{
 });
 grid.addEventListener('pointerup',e=>{
  const d=drag;if(!d||e.pointerId!==d.id)return;
+ if(r.activeSkill==='swap'){stopDrag();tap(d.i);return}
  const dx=e.clientX-d.x,dy=e.clientY-d.y,dt=performance.now()-d.t;
  if(Math.hypot(dx,dy)<10){stopDrag();tap(d.i);return}
  const el=hit(e),over=el&&el.closest('.cell'),who=el&&el.closest('.customer');
@@ -4561,6 +4770,19 @@ $('hint').onclick=e=>{
  if(k==='serve')serve(K.guestFor(r,r.board[selected]),selected);
  if(k==='bin'&&!K.iced(r,selected)){r.board[selected]=null;track('bin46',{p:selected,cols:boardGeometry45()?.cols||4});selected=-1;save();render();play([330,262])}
 };
+skills42.addEventListener('click',e=>{
+ const button=e.target.closest('[data-skill]');if(!button||button.disabled)return;
+ activateSkill42(+button.dataset.skill)
+});
+combo42.addEventListener('click',()=>{
+ if(!r.set||r.special||K.isMini(r)||!canAct())return;
+ const set=r.set;
+ panel('combo42','甜心套餐与连击',
+  line('<b>套餐</b>　'+food[set.ids[0]]+' → '+food[set.ids[1]]+'。按这个顺序上菜，完成得 '+set.pay+' 金币；先上了第二道就会断连。','tip')+
+  line('<b>连击</b>　两次上菜间隔不超过 7 秒就会累积连击，第 2 份起额外得金币，最高每份 +20。')+
+  line('当前状态：'+(set.done?'套餐已完成':set.failed?'套餐顺序断连':set.next?'第一道已上，等第二道':'还没开始')+'　连击 ×'+(r.combo||0)+'　途中奖励 '+coins('+'+ (r.funCoins||0))+'。','note'),
+  row(button('继续做饭','exit')))
+});
 
 const button=(label,action,cl='',disabled=false)=>'<button class="btn '+cl+'" data-act="'+action+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 const row=(...children)=>'<div class="row">'+children.join('')+'</div>';
@@ -4581,6 +4803,7 @@ function panel(kind,title,body,foot='',locked=false){
 }
 function closePanel(){stopRack32();if(modal==='parade'){clearJury();save()}if(dial.open)dial.close();dial.classList.remove('typing','wide6','nini42');modal='';time=performance.now();luck20.move()}
 function leave(){
+ if(modal==='boon42')return;
  if(modal==='daily42')return daily42.leave();
  if(modal==='bake37')return bakes37.leave();
  if(modal==='mail26'||modal==='gift17'||modal==='received17')return pause();
@@ -4630,6 +4853,10 @@ function help(){
  panel('rules','甜心小食堂怎么玩',
  '<div class="demo">'+dish(0)+' + '+dish(0)+' = '+dish(1)+'</div>'+
  line('<b>合成</b>　依次点两份相同的食材，或把它们拖到一起。不同食材可以拖动换位。')+
+  line('<b>甜心技能</b>　完成订单会积攒甜心能量，最多 4 点。点厨房下方的角色头像发动：小兰交换两颗食材，美琪生成指定基础食材，丝丝吹走方块或冻结时间 5 秒，方块制造万能食材。特殊营业中不能使用技能。')+
+  line('<b>套餐与连击</b>　每关有一个双道菜套餐，按顺序上齐得额外金币，先上第二道会断连。两次上菜间隔不超过 7 秒会累积连击，第 2 份起再得金币。')+
+  line('<b>甜心祝福</b>　每 3 关开局三选一：三连补给、延长 5 秒、减弱方块干扰、连击金币翻倍或金币雨，只在本次营业生效。')+
+  line('<b>途中金币</b>　合成时有概率直接爆出金币，连续合成最多 4 次必触发一次；途中奖励会立即进入钱包并显示在通关结算里。')+
  line('<b>菜单</b>　每 100 关更换整套食材，依次是甜心招牌、林间野餐、海边小摊、灯会夜市。第 401 关起重新循环。重玩旧关会用那一关的菜单。')+
  line('<b>上菜</b>　点客人看做法。做好后，往上甩出绿勾食物，或直接点亮起的客人。')+
  '<div class="specialNotice16">'+image('event16welcome','特殊营业')+line('<b>特殊营业</b>　每 8 关随机一次，八种事件随机轮换。部分事件另有满奖条件，单关最多 300 枚金币。失败可以再试，通关后重玩就恢复普通营业。')+'</div>'+
@@ -5759,7 +5986,7 @@ function result(){
  }
  const {perfect,basePay,bonus,earned}=r.result;
  const paidLabel=r.result.double?'首通双倍已到账，重玩不再翻倍':r.result.repeat&&K.isShift(n)?'本关已重玩，仅结算普通金币':'';
- const details=r.result.label?r.result.label+(earned===300?'　★ 满奖达成':''):['过关 +'+basePay,'速度 +'+bonus,!r.result.repeat&&r.extra?(r.special?.kind==='ice'?'解冻':r.special?.kind==='ghost'?'抓到方块':'识破')+' +'+r.extra:'',r.result.paid?'护菜 +'+r.result.paid:'',r.result.double?'<b>狂欢加倍 +'+r.result.double+'</b>':''].filter(Boolean).join('　');
+ const details=r.result.label?r.result.label+(earned===300?'　★ 满奖达成':''):['过关 +'+basePay,'速度 +'+bonus,!r.result.repeat&&r.extra?(r.special?.kind==='ice'?'解冻':r.special?.kind==='ghost'?'抓到方块':'识破')+' +'+r.extra:'',r.result.paid?'护菜 +'+r.result.paid:'',r.result.double?'<b>狂欢加倍 +'+r.result.double+'</b>':'',r.result.funCoins?'途中奖励 +'+r.result.funCoins:''].filter(Boolean).join('　');
  const note=party?K.banquet(i)[0]+' · 三位评委已就位，最高可得 1000 金币！':(29-n%30)+' 关后 · '+K.banquet(i)[0];
  panel('result',last?'收到宴会请柬！':perfect?'完美通关！':K.isMini(r)?'挑战成功！':'上齐啦！',
  line('第 '+(n+1)+' 关 · '+(r.result.repeat?'重温 · 普通结算':r.special?shifts[r.special.kind].name:menu[n][0])+'　用时 '+(Math.ceil(r.spent/100)/10).toFixed(1)+' 秒','tip')+
@@ -7815,6 +8042,7 @@ const daily42=(()=>{
 })();
 
 const actions={
+ boon:i=>chooseBoon42(boonOptions42()[i]),skillIng:chooseIngredient42,
  dailyShow42:daily42.show,dailyTake42:daily42.take,
  bakeShow37:bakes37.show,bakeWear37:bakes37.wear,bakeTake37:bakes37.take,
  mail26:mail26.open,get26:mail26.claim,copy26:mail26.copy,
@@ -7869,7 +8097,7 @@ window.addEventListener('pagehide',()=>{rank35.suspend();leaveAudio();stopDrag()
 window.addEventListener('pageshow',()=>{rank35.resume();time=performance.now();audioAway=false;wakeAudio()});
 stop34=()=>{clearTimeout(dirtyTimer);dirtyTimer=0;lastBoards19.clear();luck20.reset();leaveAudio()};
 gardenTick();signal();render();save();if(s.boardCard?.joined)queueBoard();
-if(tryGarden)openGrove();else if(r.interruption)openMischief();else if(!s.introSeen)premiere(false);else if(s.pending)opening();else if(h6.receipt)fairReceipt();else if(h6.run)fairGame(true);else if(restoreJury()){}else if(r.status!=='play')result();else if(r.started)pause();else shiftIntro();
+if(tryGarden)openGrove();else if(r.interruption)openMischief();else if(!s.introSeen)premiere(false);else if(s.pending)opening();else if(h6.receipt)fairReceipt();else if(h6.run)fairGame(true);else if(restoreJury()){}else if(r.status!=='play')result();else if(needsBoon42())boonChoice42();else if(r.started)pause();else shiftIntro();
 if(!storageOK)toast('无法保存进度，请在设置导出存档。');else if(vault19.recovered)toast('已为你恢复最近的有效存档',3800);
 document.documentElement.classList.add('readyGame');rank35.init();luck20.reset();mail26.init();bakes37.init();daily42.init();
 try{cloud51.init()}catch{}
