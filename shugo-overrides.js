@@ -71,7 +71,7 @@
       }
     }
     artMap.nini = pathFor("amu");
-    artMap.niniGift42 = pathFor("dia");
+    artMap.niniGift42 = background("daily-gift");
     artMap.chef0 = pathFor("ran");
     artMap.chef1 = pathFor("miki");
     artMap.chef2 = pathFor("su");
