@@ -327,7 +327,7 @@
     message = "";
     ensureLayer();
     layer.hidden = false;
-    render();
+    render({ resetScroll: true });
   }
 
   function close() {
@@ -341,7 +341,7 @@
       view = tab.dataset.rosterView;
       results = [];
       message = "";
-      return render();
+      return render({ resetScroll: true });
     }
     const draw = event.target.closest("[data-roster-draw]");
     if (draw) return drawCharacters(Number(draw.dataset.rosterDraw));
@@ -667,8 +667,11 @@
     `;
   }
 
-  function render() {
+  function render({ resetScroll = false } = {}) {
     ensureLayer();
+    const body = document.getElementById("shugoRosterBody");
+    const previousScrollTop = resetScroll ? 0 : body.scrollTop;
+    const previousStripLeft = resetScroll ? 0 : (body.querySelector(".roster-skin-character-strip")?.scrollLeft || 0);
     document.getElementById("shugoRosterTitle").textContent =
       view === "draw" ? "守护甜心·人物抽奖" : view === "skins" ? "星光衣装·服装抽奖" : "人物图鉴与觉醒阵容";
     document.getElementById("shugoRosterKicker").textContent =
@@ -677,8 +680,10 @@
         : view === "skins"
           ? "SHUGO CHARA · OUTFIT GACHA · 580 SKINS"
           : "SHUGO CHARA · AWAKENED LINEUP";
-    document.getElementById("shugoRosterBody").innerHTML =
-      view === "draw" ? renderDraw() : view === "skins" ? renderSkins() : renderCollection();
+    body.innerHTML = view === "draw" ? renderDraw() : view === "skins" ? renderSkins() : renderCollection();
+    body.scrollTop = previousScrollTop;
+    const nextStrip = body.querySelector(".roster-skin-character-strip");
+    if (nextStrip) nextStrip.scrollLeft = previousStripLeft;
   }
 
   document.addEventListener("keydown", (event) => {

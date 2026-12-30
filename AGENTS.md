@@ -24,3 +24,4 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - Character motion uses small desktop-pet hops, steps and tilts only; no full-circle spins or exaggerated dance flips.
 - The starter kitchen mascots also blink, wave one arm and raise a hand with small heart particles; limb layers must work with every equipped skin sprite.
 - The 580 skins are sliced from the user's replacement pack `29个角色_每人20套原创换装展示图_完整素材包.zip`: 29 transparent 5x4 sheets mapped row-major to the 20 supplied themes; do not mix the older placeholder overlays back in.
+- Re-rendering the character/skin picker while selecting a card, character or filter must preserve the vertical scroll position and horizontal character-strip offset; only opening the modal or switching pool/view resets to the top.
