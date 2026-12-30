@@ -107,6 +107,8 @@
   document.documentElement.style.setProperty("--ball", `url(${artMap.party})`);
   const openingView = document.querySelector("#opening17");
   if (openingView) openingView.style.setProperty("--cafe17", `url("${artMap.diner22}")`);
+  const openingStage = document.querySelector("#opening17 .stage17");
+  if (openingStage) openingStage.setAttribute("aria-label", "美琪和方块开心地挥手，小兰和丝丝蹦蹦跳跳地端来料理。");
 
   // The original bundle hydrates data-graphic images before this patch runs.
   // Re-apply them immediately so even the opening animation uses Guardian Chara art.
